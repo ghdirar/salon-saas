@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Database } from '../../types/database'
+import { MessageTemplatesEditor } from './MessageTemplatesEditor'
 import {
   getSalon,
   listOpeningHours,
@@ -224,6 +225,8 @@ export function SettingsPage() {
           {t('common.save')}
         </button>
       </form>
+
+      <MessageTemplatesEditor salonId={salonId} />
     </div>
   )
 }

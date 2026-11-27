@@ -91,7 +91,17 @@ Fait :
 - **Page de gestion `/b/:token`** : affiche le rendez-vous, bouton d'annulation, déplacement vers un nouveau créneau ; respecte la fenêtre d'annulation du salon (affiche un message si le délai est dépassé)
 - **Testé manuellement dans le navigateur** en viewport mobile (375px) et en FR/AR (RTL) : parcours complet de réservation sur « Salon Élégance », consultation du rendez-vous créé, bascule de langue
 
-## Phase 7 — Agenda salon, clients, rappels WhatsApp, stats — À FAIRE
+## Phase 7 — Agenda salon, clients, rappels WhatsApp, stats — TERMINÉE
+
+Fait :
+
+- **Migration 0010** : trigger `track_client_no_show` (incrémente/décrémente `clients.no_show_count` automatiquement) + 3 nouveaux tests pgTAP → **49/49 tests base de données verts**
+- **Agenda** (`/app`) : vues Jour (colonnes par coiffeur) et Semaine (aperçu condensé par jour), création de rendez-vous manuels, changement de statut (en attente/confirmé/terminé/annulé/absent), déplacement d'un rendez-vous (protégé par la contrainte d'exclusion), bouton « Rappeler par WhatsApp » par rendez-vous
+- **Clients** (`/app/clients`) : recherche par nom/téléphone, fiche client (notes éditables, nombre d'absences), historique des rendez-vous, bouton WhatsApp
+- **Statistiques** (`/app/stats`) : rendez-vous par jour (30 derniers jours), chiffre d'affaires estimé, services les plus demandés, taux de no-show — calculées côté client à partir de requêtes RLS-safe, pas de nouvelle RPC nécessaire
+- **Modèles de messages WhatsApp configurables** (FR/AR) ajoutés dans Paramètres, avec variables `{{client_name}}`, `{{salon_name}}`, `{{date}}`, `{{time}}`
+- `src/lib/whatsapp.ts` : utilitaires purs (rendu de template, normalisation de numéro algérien vers le format international, construction du lien `wa.me`) + 6 tests Vitest
+- **Testé manuellement dans le navigateur** : création d'un rendez-vous manuel, changement de statut, consultation de la fiche client et de l'historique, statistiques à jour — un bug de fuseau horaire découvert et corrigé pendant ces tests (voir DECISIONS.md)
 
 ## Phase 8 — Abonnements, lecture seule, PWA, perf, a11y — À FAIRE
 
