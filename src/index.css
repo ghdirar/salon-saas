@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-salon-primary: #7c3aed;
+}
+
 html[dir='rtl'] {
   direction: rtl;
 }

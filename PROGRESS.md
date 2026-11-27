@@ -43,7 +43,19 @@ Reste pour les phases suivantes :
 - Horaires/congés par défaut et services types par type de salon (seed automatique) → Phase 3 (création de salon par le super admin)
 - Les RPC publiques (`get_public_salon`, `get_available_slots`, `create_public_booking`, etc.) ne sont pas encore créées — elles arrivent avec le moteur de créneaux (Phase 5) et la page publique (Phase 6)
 
-## Phase 3 — Auth, rôles, super admin — À FAIRE
+## Phase 3 — Auth, rôles, super admin — TERMINÉE
+
+Fait :
+
+- Migrations 0005–0007 : table `salon_opening_hours` (horaires d'ouverture hebdomadaires + jours fermés), déclencheur protégeant `status`/`subscription_paid_until` (modifiables uniquement par un super admin, même pour le propriétaire du salon), RPC `create_salon` (avec seed automatique horaires + services types selon femmes/hommes/mixte/barbier), `set_salon_status`, `set_salon_subscription`, `my_memberships`
+- pgTAP : suite `03_super_admin.sql` (un propriétaire ne peut ni créer de salon, ni suspendre un salon, ni modifier le statut en direct ; le super admin peut tout faire et le seed de type est vérifié) → **20/20 tests verts**
+- Frontend : `AuthProvider`/`useAuth` (session, appartenances aux salons, statut super admin), `ProtectedRoute` (`requireSuperAdmin`, `requireSalonMember`), page de connexion
+- Espace super admin (`/admin`) : liste des salons (nom, slug, statut, abonnement), création de salon avec slug auto-généré, suspension/réactivation en un clic — **testé manuellement dans le navigateur** (connexion, création, suspension/réactivation, toutes fonctionnelles)
+- Tableau de bord salon (`/app`) : affiche les salons dont l'utilisateur est membre (contenu complet en Phase 4/7)
+
+Limitation documentée (voir DECISIONS.md) : l'association d'un propriétaire à un salon à la création ne se fait pas encore automatiquement depuis l'interface, car cela nécessiterait la clé `service_role` (API admin Supabase) — inacceptable côté frontend. À implémenter en Edge Function dans une phase ultérieure si besoin.
+
+## Phase 4 — Paramètres salon, services, équipe, horaires — À FAIRE
 
 ## Phase 4 — Paramètres salon, services, équipe, horaires — À FAIRE
 

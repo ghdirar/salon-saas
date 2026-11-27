@@ -4,18 +4,6 @@ begin;
 
 select plan(8);
 
-create or replace function test_as(p_user_id uuid) returns void as $$
-begin
-  set local role authenticated;
-  perform set_config('request.jwt.claim.sub', p_user_id::text, true);
-  perform set_config(
-    'request.jwt.claims',
-    json_build_object('sub', p_user_id, 'role', 'authenticated')::text,
-    true
-  );
-end;
-$$ language plpgsql;
-
 -- Owner A sees only salon A.
 select test_as('00000000-0000-0000-0000-00000000a001'::uuid);
 

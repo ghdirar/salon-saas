@@ -36,6 +36,18 @@ insert into public.clients (id, salon_id, name, phone) values
   ('00000000-0000-0000-0000-00000b0c0001', '00000000-0000-0000-0000-0000000b0001', 'Client B', '0550000002')
 on conflict do nothing;
 
+create or replace function test_as(p_user_id uuid) returns void as $$
+begin
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', p_user_id::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user_id, 'role', 'authenticated')::text,
+    true
+  );
+end;
+$$ language plpgsql;
+
 select ok(true, 'fixtures loaded');
 select * from finish();
 

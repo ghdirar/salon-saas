@@ -239,6 +239,42 @@ export type Database = {
           },
         ]
       }
+      salon_opening_hours: {
+        Row: {
+          close_time: string | null
+          id: string
+          is_closed: boolean
+          open_time: string | null
+          salon_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          close_time?: string | null
+          id?: string
+          is_closed?: boolean
+          open_time?: string | null
+          salon_id: string
+          weekday: number
+        }
+        Update: {
+          close_time?: string | null
+          id?: string
+          is_closed?: boolean
+          open_time?: string | null
+          salon_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'salon_opening_hours_salon_id_fkey'
+            columns: ['salon_id']
+            isOneToOne: false
+            referencedRelation: 'salons'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       salons: {
         Row: {
           address: string | null
@@ -526,13 +562,114 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_salon: {
+        Args: {
+          p_name: string
+          p_owner_user_id?: string
+          p_salon_type: Database['public']['Enums']['salon_type']
+          p_slug: string
+          p_subscription_months?: number
+        }
+        Returns: {
+          address: string | null
+          cancellation_window_hours: number
+          confirmation_mode: Database['public']['Enums']['confirmation_mode']
+          created_at: string
+          id: string
+          logo_url: string | null
+          min_booking_notice_minutes: number
+          name: string
+          phone: string | null
+          primary_color: string
+          salon_type: Database['public']['Enums']['salon_type']
+          slug: string
+          status: Database['public']['Enums']['salon_status']
+          subscription_paid_until: string | null
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'salons'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_salon_member: { Args: { p_salon_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       keepalive_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_memberships: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          role: Database['public']['Enums']['salon_member_role']
+          salon_id: string
+          salon_name: string
+          salon_slug: string
+        }[]
+      }
       salon_role: {
         Args: { p_salon_id: string }
         Returns: Database['public']['Enums']['salon_member_role']
       }
+      seed_new_salon: {
+        Args: { p_salon_id: string; p_salon_type: Database['public']['Enums']['salon_type'] }
+        Returns: undefined
+      }
+      set_salon_status: {
+        Args: { p_salon_id: string; p_status: Database['public']['Enums']['salon_status'] }
+        Returns: {
+          address: string | null
+          cancellation_window_hours: number
+          confirmation_mode: Database['public']['Enums']['confirmation_mode']
+          created_at: string
+          id: string
+          logo_url: string | null
+          min_booking_notice_minutes: number
+          name: string
+          phone: string | null
+          primary_color: string
+          salon_type: Database['public']['Enums']['salon_type']
+          slug: string
+          status: Database['public']['Enums']['salon_status']
+          subscription_paid_until: string | null
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'salons'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_salon_subscription: {
+        Args: { p_paid_until: string; p_salon_id: string }
+        Returns: {
+          address: string | null
+          cancellation_window_hours: number
+          confirmation_mode: Database['public']['Enums']['confirmation_mode']
+          created_at: string
+          id: string
+          logo_url: string | null
+          min_booking_notice_minutes: number
+          name: string
+          phone: string | null
+          primary_color: string
+          salon_type: Database['public']['Enums']['salon_type']
+          slug: string
+          status: Database['public']['Enums']['salon_status']
+          subscription_paid_until: string | null
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'salons'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      test_as: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       appointment_source: 'public' | 'manual'

@@ -1,5 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
 
+import { AuthProvider } from '../features/auth/AuthContext'
+import { LoginPage } from '../features/auth/LoginPage'
+import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { PublicSalonPage } from '../features/public-booking/PublicSalonPage'
 import { SalonDashboardPage } from '../features/salon-dashboard/SalonDashboardPage'
 import { SuperAdminPage } from '../features/super-admin/SuperAdminPage'
@@ -7,11 +10,28 @@ import { LandingPage } from '../routes/LandingPage'
 
 export function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/s/:slug" element={<PublicSalonPage />} />
-      <Route path="/app/*" element={<SalonDashboardPage />} />
-      <Route path="/admin/*" element={<SuperAdminPage />} />
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/s/:slug" element={<PublicSalonPage />} />
+        <Route
+          path="/app/*"
+          element={
+            <ProtectedRoute requireSalonMember>
+              <SalonDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute requireSuperAdmin>
+              <SuperAdminPage />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </AuthProvider>
   )
 }
