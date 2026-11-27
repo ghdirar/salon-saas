@@ -68,7 +68,20 @@ Fait :
 
 Note méthodologique : pendant les tests manuels, un redémarrage de la base locale (`supabase db reset`) pendant qu'un onglet de l'application était ouvert a provoqué des erreurs PostgREST transitoires (cache de schéma non encore rechargé) et des rechargements du serveur de dev Vite ; après un rechargement de page, tout fonctionne normalement. Ce n'est pas un bug applicatif.
 
-## Phase 5 — Moteur de créneaux, anti double-booking — À FAIRE
+## Phase 5 — Moteur de créneaux, anti double-booking — TERMINÉE
+
+Fait :
+
+- **Algorithme de calcul des créneaux** (`src/lib/slotEngine.ts`), fonction pure `computeAvailableSlots` : intersection horaires salon/coiffeur, exclusion des plages occupées (congés, pauses, rendez-vous existants), respect de la durée du service et du délai minimum de réservation, pas de 15 min configurable, conversion fuseau horaire correcte via `date-fns-tz`
+- **15 tests unitaires Vitest** couvrant exactement les cas demandés : horaires (intersection salon/coiffeur), pauses (modélisées comme plage occupée), congés, durées (ne tient pas si trop long), chevauchements (partiel et exact), fuseau horaire, changement d'heure (DST printemps et automne sur Europe/Paris), fin de journée (créneau se terminant pile à l'heure de fermeture = valide)
+- **RPC SQL `get_available_slots(salon_id, service_id, date, staff_id?)`** (migration 0008) : même algorithme traduit en SQL (SECURITY DEFINER, accessible par `anon`), utilisé par la page publique en Phase 6
+- **9 tests pgTAP** sur la RPC (fixtures déterministes, lundi 2027-01-04) : journée pleine (35 créneaux), créneau d'ouverture, exclusion par rendez-vous existant, créneaux adjacents non affectés, exclusion par pause/congé, créneau juste après la pause, jour sans horaires d'ouverture (0 créneau), filtre par coiffeur, service inactif (0 créneau) → **29/29 tests pgTAP verts au total**
+- Anti double-booking : déjà garanti par la contrainte d'exclusion PostgreSQL de la Phase 2 (re-vérifié vert)
+- Dépendances ajoutées : `date-fns`, `date-fns-tz` (conversion fuseau horaire fiable, pas de réinvention de la roue)
+
+Note : les deux implémentations (TypeScript testé unitairement, SQL testé via pgTAP) suivent le même algorithme et ont été validées avec les mêmes données d'exemple (résultats identiques), mais restent deux implémentations distinctes — voir DECISIONS.md.
+
+## Phase 6 — Page publique de réservation, annulation par token — À FAIRE
 
 ## Phase 6 — Page publique de réservation, annulation par token — À FAIRE
 

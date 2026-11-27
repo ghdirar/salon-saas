@@ -595,6 +595,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_available_slots: {
+        Args: { p_date: string; p_salon_id: string; p_service_id: string; p_staff_id?: string }
+        Returns: {
+          slot_end: string
+          slot_start: string
+          staff_id: string
+        }[]
+      }
       is_salon_member: { Args: { p_salon_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       keepalive_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
