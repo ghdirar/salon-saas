@@ -67,6 +67,10 @@ Ce fichier liste les décisions prises de manière autonome lorsque le besoin é
 - **CI étendue avec un job `db-test`** (démarre Supabase local via `supabase/setup-cli` et Docker sur le runner GitHub, puis exécute `supabase test db`) : les 56 tests pgTAP tournent désormais aussi en intégration continue, pas seulement en local.
 - **En-têtes de sécurité pour Cloudflare Pages** (`public/_headers`) : X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, HSTS, et mise en cache longue durée des assets versionnés.
 
+## Déploiement (post-Phase 9)
+
+- **`public/_redirects` remplacé par `wrangler.jsonc`** : au moment du déploiement réel, Cloudflare avait migré « Pages » vers son infrastructure unifiée Workers + assets statiques. Le fichier `_redirects` classique (`/* /index.html 200`) y déclenche une boucle infinie détectée par leur nouveau moteur de redirection, car le fallback SPA est désormais natif (`assets.not_found_handling: "single-page-application"` dans `wrangler.jsonc`). Le fichier `_redirects` a été supprimé et un `wrangler.jsonc` versionné ajouté à la place, pour que la configuration soit explicite et reproductible plutôt que régénérée automatiquement à chaque build par l'outil `wrangler`.
+
 ## Phase 9
 
 - **Mots de passe de test seedés directement en SQL** (`extensions.crypt(..., extensions.gen_salt('bf'))` dans `auth.users`, lignes correspondantes dans `auth.identities`) plutôt que de créer les comptes via l'API admin à chaque session de test : rend les comptes de démonstration immédiatement utilisables (local ET CI) sans étape manuelle, avec un mot de passe connu (`Test1234!`) — acceptable uniquement parce que ce sont des comptes de test/démo, jamais poussés sur un projet Supabase de production (rappelé dans le seed lui-même).

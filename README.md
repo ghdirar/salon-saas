@@ -78,7 +78,7 @@ npm run check        # lint + format + typecheck + tests unitaires + build (à l
 2. Build command : `npm run build`
 3. Dossier de sortie (build output) : `dist`
 4. Variables d'environnement : `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé **anon** uniquement, jamais la clé `service_role`).
-5. Le fichier [`public/_redirects`](./public/_redirects) assure le fonctionnement du routage SPA sur Cloudflare Pages.
+5. Le routage SPA est géré par [`wrangler.jsonc`](./wrangler.jsonc) (`assets.not_found_handling: "single-page-application"`) — Cloudflare a migré Pages vers son infrastructure Workers + assets statiques, qui intègre ce mécanisme nativement (un fichier `_redirects` classique provoque désormais une boucle infinie).
 
 ### CI
 

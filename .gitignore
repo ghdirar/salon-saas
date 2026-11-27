@@ -43,3 +43,7 @@ supabase/.temp
 # Database backups (contain real customer data, never commit)
 backups/
 
+# Wrangler (Cloudflare Workers/Pages deploy tooling)
+.wrangler/
+.dev.vars
+
