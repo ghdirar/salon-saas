@@ -40,6 +40,16 @@ insert into public.services (id, salon_id, name, category, price_da, duration_mi
   ('21000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', 'صبغة', 'صبغ', 3500, 100)
 on conflict (id) do nothing;
 
+-- Monday (1) to Saturday (6), 9h-18h; closed Sunday (0).
+insert into public.salon_opening_hours (salon_id, weekday, is_closed, open_time, close_time)
+select s.id, wd, (wd = 0), '09:00', '18:00'
+from public.salons s, generate_series(0, 6) as wd
+where s.id in (
+  '20000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000002'
+)
+on conflict do nothing;
+
 insert into public.staff (id, salon_id, display_name) values
   ('22000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Karim'),
   ('22000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Sofiane'),

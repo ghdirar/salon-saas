@@ -55,9 +55,18 @@ Fait :
 
 Limitation documentée (voir DECISIONS.md) : l'association d'un propriétaire à un salon à la création ne se fait pas encore automatiquement depuis l'interface, car cela nécessiterait la clé `service_role` (API admin Supabase) — inacceptable côté frontend. À implémenter en Edge Function dans une phase ultérieure si besoin.
 
-## Phase 4 — Paramètres salon, services, équipe, horaires — À FAIRE
+## Phase 4 — Paramètres salon, services, équipe, horaires — TERMINÉE
 
-## Phase 4 — Paramètres salon, services, équipe, horaires — À FAIRE
+Fait :
+
+- **Services** (`/app/services`) : liste, création, activer/désactiver
+- **Équipe** (`/app/team`) : liste des coiffeurs, création, activer/désactiver, et pour chaque coiffeur sélectionné : services autorisés (cases à cocher), horaires hebdomadaires (par jour, ouvert/fermé + heure début/fin), congés (liste + ajout/suppression par plage datetime)
+- **Paramètres** (`/app/settings`) : nom, couleur principale, adresse, téléphone, délai minimum de réservation, fenêtre d'annulation, mode de confirmation (auto/manuel), horaires d'ouverture hebdomadaires du salon
+- Sélecteur de salon courant si l'utilisateur est membre de plusieurs salons (`SalonContext`)
+- Testé manuellement dans le navigateur avec un compte propriétaire local (connexion, consultation et modification des 3 pages, création d'un service et d'un coiffeur) — fonctionne correctement contre Supabase local
+- Correction d'un oubli du seed de démonstration : les 2 salons n'avaient pas d'horaires d'ouverture (`salon_opening_hours`) — ajouté dans `supabase/seed.sql`
+
+Note méthodologique : pendant les tests manuels, un redémarrage de la base locale (`supabase db reset`) pendant qu'un onglet de l'application était ouvert a provoqué des erreurs PostgREST transitoires (cache de schéma non encore rechargé) et des rechargements du serveur de dev Vite ; après un rechargement de page, tout fonctionne normalement. Ce n'est pas un bug applicatif.
 
 ## Phase 5 — Moteur de créneaux, anti double-booking — À FAIRE
 
