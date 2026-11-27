@@ -562,6 +562,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_booking_by_token: { Args: { p_token: string }; Returns: boolean }
+      create_public_booking: {
+        Args: {
+          p_client_name: string
+          p_client_phone: string
+          p_date: string
+          p_honeypot?: string
+          p_service_id: string
+          p_slot_start: string
+          p_slug: string
+          p_staff_id?: string
+        }
+        Returns: Json
+      }
       create_salon: {
         Args: {
           p_name: string
@@ -603,6 +617,8 @@ export type Database = {
           staff_id: string
         }[]
       }
+      get_booking_by_token: { Args: { p_token: string }; Returns: Json }
+      get_public_salon: { Args: { p_slug: string }; Returns: Json }
       is_salon_member: { Args: { p_salon_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       keepalive_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -614,6 +630,10 @@ export type Database = {
           salon_name: string
           salon_slug: string
         }[]
+      }
+      reschedule_booking_by_token: {
+        Args: { p_new_date: string; p_new_start: string; p_token: string }
+        Returns: Json
       }
       salon_role: {
         Args: { p_salon_id: string }

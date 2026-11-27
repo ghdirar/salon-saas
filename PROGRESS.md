@@ -81,9 +81,15 @@ Fait :
 
 Note : les deux implémentations (TypeScript testé unitairement, SQL testé via pgTAP) suivent le même algorithme et ont été validées avec les mêmes données d'exemple (résultats identiques), mais restent deux implémentations distinctes — voir DECISIONS.md.
 
-## Phase 6 — Page publique de réservation, annulation par token — À FAIRE
+## Phase 6 — Page publique de réservation, annulation par token — TERMINÉE
 
-## Phase 6 — Page publique de réservation, annulation par token — À FAIRE
+Fait :
+
+- **RPC publiques** (migration 0009) : `get_public_salon(slug)` (infos salon + services actifs + coiffeurs + leurs services, en jsonb), `create_public_booking(...)` (ré-valide la disponibilité via `get_available_slots` avant d'insérer, anti-spam : max 3 rendez-vous actifs par numéro de téléphone/salon, honeypot anti-bot, assignation automatique du coiffeur si « peu importe »), `get_booking_by_token`, `cancel_booking_by_token`, `reschedule_booking_by_token` (respectent `cancellation_window_hours`)
+- **17 nouveaux tests pgTAP** (`05_public_booking.sql`) : salon inconnu, contenu public, honeypot, téléphone invalide, création réussie, double réservation du même créneau rejetée, anti-spam (4ᵉ réservation active refusée), lecture par token, annulation, ré-annulation refusée, déplacement vers un créneau libre → **46/46 tests base de données verts**
+- **Page publique `/s/:slug`** : parcours 4 étapes (service → coiffeur ou « peu importe » → date/créneau → coordonnées), couleurs du salon appliquées via variable CSS, champ honeypot invisible, message si réservations indisponibles (salon suspendu/abonnement expiré)
+- **Page de gestion `/b/:token`** : affiche le rendez-vous, bouton d'annulation, déplacement vers un nouveau créneau ; respecte la fenêtre d'annulation du salon (affiche un message si le délai est dépassé)
+- **Testé manuellement dans le navigateur** en viewport mobile (375px) et en FR/AR (RTL) : parcours complet de réservation sur « Salon Élégance », consultation du rendez-vous créé, bascule de langue
 
 ## Phase 7 — Agenda salon, clients, rappels WhatsApp, stats — À FAIRE
 
