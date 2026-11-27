@@ -1,0 +1,103 @@
+-- Demonstration seed: two realistic salons (one managed in French, one in
+-- Arabic) with services, staff, working hours, clients and a few
+-- appointments. Used for local development and manual QA — not run in CI.
+
+insert into auth.users (id, email) values
+  ('10000000-0000-0000-0000-000000000001', 'superadmin@salon-saas.test'),
+  ('10000000-0000-0000-0000-000000000002', 'owner@salon-elegance.test'),
+  ('10000000-0000-0000-0000-000000000003', 'owner@salon-anaka.test')
+on conflict (id) do nothing;
+
+insert into public.super_admins (user_id) values
+  ('10000000-0000-0000-0000-000000000001')
+on conflict do nothing;
+
+insert into public.salons (
+  id, slug, name, salon_type, logo_url, primary_color, address, phone,
+  timezone, min_booking_notice_minutes, cancellation_window_hours,
+  confirmation_mode, subscription_paid_until
+) values (
+  '20000000-0000-0000-0000-000000000001', 'salon-elegance', 'Salon Élégance',
+  'mixte', null, '#7c3aed', '12 rue Didouche Mourad, Alger', '0550123456',
+  'Africa/Algiers', 60, 4, 'automatic', (current_date + interval '60 days')
+), (
+  '20000000-0000-0000-0000-000000000002', 'salon-anaka', 'صالون الأناقة',
+  'femmes', null, '#db2777', '5 شارع العربي بن مهيدي، وهران', '0661234567',
+  'Africa/Algiers', 30, 2, 'manual', (current_date + interval '15 days')
+)
+on conflict (id) do nothing;
+
+insert into public.salon_members (salon_id, user_id, role) values
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 'owner'),
+  ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003', 'owner')
+on conflict do nothing;
+
+insert into public.services (id, salon_id, name, category, price_da, duration_minutes) values
+  ('21000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Coupe homme', 'Coupe', 800, 30),
+  ('21000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Coupe + barbe', 'Coupe', 1200, 45),
+  ('21000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'Coloration', 'Couleur', 3000, 90),
+  ('21000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', 'قص الشعر', 'قص', 1000, 40),
+  ('21000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', 'صبغة', 'صبغ', 3500, 100)
+on conflict (id) do nothing;
+
+insert into public.staff (id, salon_id, display_name) values
+  ('22000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Karim'),
+  ('22000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Sofiane'),
+  ('22000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', 'ليلى'),
+  ('22000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', 'سارة')
+on conflict (id) do nothing;
+
+insert into public.staff_services (staff_id, service_id) values
+  ('22000000-0000-0000-0000-000000000001', '21000000-0000-0000-0000-000000000001'),
+  ('22000000-0000-0000-0000-000000000001', '21000000-0000-0000-0000-000000000002'),
+  ('22000000-0000-0000-0000-000000000002', '21000000-0000-0000-0000-000000000001'),
+  ('22000000-0000-0000-0000-000000000002', '21000000-0000-0000-0000-000000000003'),
+  ('22000000-0000-0000-0000-000000000003', '21000000-0000-0000-0000-000000000004'),
+  ('22000000-0000-0000-0000-000000000004', '21000000-0000-0000-0000-000000000004'),
+  ('22000000-0000-0000-0000-000000000004', '21000000-0000-0000-0000-000000000005')
+on conflict do nothing;
+
+-- Monday (1) to Saturday (6), 9h-18h, for every staff member.
+insert into public.staff_working_hours (staff_id, weekday, start_time, end_time)
+select s.id, wd, '09:00', '18:00'
+from public.staff s, generate_series(1, 6) as wd
+on conflict do nothing;
+
+insert into public.clients (id, salon_id, name, phone, notes) values
+  ('23000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Yacine Benali', '0770000001', 'Préfère Karim'),
+  ('23000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Ahmed Saadi', '0770000002', null),
+  ('23000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', 'أمينة شريف', '0660000001', null),
+  ('23000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', 'نور الهدى', '0660000002', 'حساسية من بعض المنتجات')
+on conflict (id) do nothing;
+
+insert into public.message_templates (salon_id, channel, event, language, body_template) values
+  ('20000000-0000-0000-0000-000000000001', 'whatsapp', 'reminder', 'fr',
+   'Bonjour {{client_name}}, rappel de votre rendez-vous chez {{salon_name}} le {{date}} à {{time}}.'),
+  ('20000000-0000-0000-0000-000000000001', 'whatsapp', 'confirmation', 'fr',
+   'Votre rendez-vous chez {{salon_name}} le {{date}} à {{time}} est confirmé.'),
+  ('20000000-0000-0000-0000-000000000002', 'whatsapp', 'reminder', 'ar',
+   'مرحبا {{client_name}}، تذكير بموعدك في {{salon_name}} يوم {{date}} الساعة {{time}}.'),
+  ('20000000-0000-0000-0000-000000000002', 'whatsapp', 'confirmation', 'ar',
+   'تم تأكيد موعدك في {{salon_name}} يوم {{date}} الساعة {{time}}.')
+on conflict do nothing;
+
+insert into public.appointments (
+  salon_id, staff_id, service_id, client_id, starts_at, ends_at, status, source
+) values (
+  '20000000-0000-0000-0000-000000000001',
+  '22000000-0000-0000-0000-000000000001',
+  '21000000-0000-0000-0000-000000000001',
+  '23000000-0000-0000-0000-000000000001',
+  (current_date + 1 + time '10:00') at time zone 'Africa/Algiers',
+  (current_date + 1 + time '10:30') at time zone 'Africa/Algiers',
+  'confirmed', 'public'
+), (
+  '20000000-0000-0000-0000-000000000002',
+  '22000000-0000-0000-0000-000000000003',
+  '21000000-0000-0000-0000-000000000004',
+  '23000000-0000-0000-0000-000000000003',
+  (current_date + 1 + time '11:00') at time zone 'Africa/Algiers',
+  (current_date + 1 + time '11:40') at time zone 'Africa/Algiers',
+  'pending', 'public'
+)
+on conflict do nothing;

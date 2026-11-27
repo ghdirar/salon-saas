@@ -1,32 +1,96 @@
-# React + TypeScript + Vite
+# Salon SaaS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Application web (PWA) multi-salons de gestion de rendez-vous pour salons de coiffure (Algérie). Un seul code, une seule base de données Supabase, chaque salon a son espace isolé (Row Level Security).
 
-Currently, two official plugins are available:
+Voir [PROGRESS.md](./PROGRESS.md) pour l'avancement, [DECISIONS.md](./DECISIONS.md) pour les choix techniques, [BLOCKERS.md](./BLOCKERS.md) pour ce qui attend une action humaine.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- Vite + React + TypeScript + React Router + Tailwind CSS v4
+- Supabase (PostgreSQL, Auth, Row Level Security, RPC) — hébergement gratuit
+- Cloudflare Pages (frontend) — hébergement gratuit, usage commercial autorisé
+- i18next (FR par défaut / AR avec RTL complet)
+- vite-plugin-pwa (installable, hors ligne minimal)
+- Vitest + Testing Library (unitaire), Playwright (e2e), pgTAP (base de données)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Prérequis
 
-## Expanding the Oxlint configuration
+- Node.js 22+
+- Docker Desktop (pour Supabase local)
+- Un compte Supabase (gratuit) pour le déploiement réel
+- Un compte Cloudflare (gratuit) pour le déploiement frontend
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Installation
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+Copy-Item .env.example .env
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Renseignez `.env` avec l'URL et la clé anonyme de votre projet Supabase (voir « Base de données » ci-dessous pour le développement local).
+
+## Développement local
+
+### Frontend seul
+
+```powershell
+npm run dev
+```
+
+### Base de données (Supabase local via Docker)
+
+```powershell
+npm run db:start   # démarre Postgres + Auth + Studio en local (Docker)
+npm run db:reset    # applique les migrations + le seed de démonstration
+```
+
+`db:start` affiche l'URL et la clé `anon` locales : copiez-les dans `.env`. Le Studio Supabase local est accessible sur l'URL affichée (`http://127.0.0.1:...`).
+
+Pour arrêter : `npm run db:stop`.
+
+### Seed de démonstration
+
+`supabase/seed.sql` crée deux salons fictifs réalistes (un en français, un en arabe) avec services, équipe, horaires, clients et rendez-vous, appliqué automatiquement par `npm run db:reset`.
+
+## Tests
+
+```powershell
+npm run test        # tests unitaires (Vitest) : moteur de créneaux, utilitaires
+npm run db:test      # tests base de données (pgTAP) : RLS, anti double-booking
+npm run e2e          # tests end-to-end (Playwright) : FR et AR/RTL
+npm run check        # lint + format + typecheck + tests unitaires + build (à lancer avant tout commit)
+```
+
+`db:test` nécessite que la base locale tourne (`npm run db:start`).
+
+## Déploiement
+
+### Base de données (Supabase cloud)
+
+1. Créez un projet sur [supabase.com](https://supabase.com) (gratuit).
+2. `npx supabase link --project-ref <votre-ref>`
+3. `npx supabase db push` pour appliquer les migrations.
+4. Ne poussez jamais le seed de démonstration en production.
+
+### Frontend (Cloudflare Pages)
+
+1. Connectez le dépôt GitHub à Cloudflare Pages.
+2. Build command : `npm run build`
+3. Dossier de sortie (build output) : `dist`
+4. Variables d'environnement : `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clé **anon** uniquement, jamais la clé `service_role`).
+5. Le fichier [`public/_redirects`](./public/_redirects) assure le fonctionnement du routage SPA sur Cloudflare Pages.
+
+### CI
+
+`.github/workflows/ci.yml` lance `npm run check` et les tests e2e sur chaque push/PR.
+`.github/workflows/keepalive.yml` ping la base Supabase toutes les 4 jours pour éviter la pause automatique du plan gratuit (inactivité > 7 jours) — nécessite les secrets GitHub `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+
+## Ajouter un nouveau salon
+
+En tant que super admin, depuis `/admin` : « Nouveau salon » → renseignez nom, type (femmes/hommes/mixte/barbier), slug. Un jeu d'horaires par défaut et de services types est créé automatiquement selon le type choisi. Le salon est accessible publiquement à `/s/<slug>` dès sa création (tant que l'abonnement est valide).
+
+## Dépannage
+
+- **Les créneaux ne s'affichent pas** : vérifiez les horaires du salon, les horaires et congés du coiffeur, et qu'au moins un coiffeur est autorisé pour le service choisi.
+- **Supabase local ne démarre pas** : vérifiez que Docker Desktop est lancé, puis `npm run db:stop` suivi de `npm run db:start`.
+- **Un salon en lecture seule** : son abonnement (`subscription_paid_until`) est expiré ; seul un super admin peut le réactiver depuis `/admin`.
