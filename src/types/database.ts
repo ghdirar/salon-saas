@@ -562,6 +562,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_salon_owner: {
+        Args: {
+          p_owner_email: string
+          p_role?: Database['public']['Enums']['salon_member_role']
+          p_salon_id: string
+        }
+        Returns: undefined
+      }
       cancel_booking_by_token: { Args: { p_token: string }; Returns: boolean }
       create_public_booking: {
         Args: {

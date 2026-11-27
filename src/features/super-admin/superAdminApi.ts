@@ -44,3 +44,11 @@ export async function setSalonSubscription(salonId: string, paidUntil: string): 
   if (error) throw error
   return data
 }
+
+export async function assignSalonOwner(salonId: string, ownerEmail: string): Promise<void> {
+  const { error } = await supabase.rpc('assign_salon_owner', {
+    p_salon_id: salonId,
+    p_owner_email: ownerEmail,
+  })
+  if (error) throw error
+}
