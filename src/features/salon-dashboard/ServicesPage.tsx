@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getErrorMessage } from '../../lib/errors'
 import { createService, listServices, updateService, type Service } from './servicesApi'
 import { useSalon } from './useSalon'
 
@@ -21,7 +22,7 @@ export function ServicesPage() {
     try {
       setServices(await listServices(salonId))
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -47,7 +48,7 @@ export function ServicesPage() {
       setDurationMinutes(30)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     }
   }
 

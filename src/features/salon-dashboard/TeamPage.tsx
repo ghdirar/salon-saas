@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getErrorMessage } from '../../lib/errors'
 import { listServices, type Service } from './servicesApi'
 import { StaffEditor } from './StaffEditor'
 import { createStaff, listStaff, setStaffActive, type Staff } from './teamApi'
@@ -27,7 +28,7 @@ export function TeamPage() {
       setStaff(staffList)
       setServices(serviceList)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setLoading(false)
     }

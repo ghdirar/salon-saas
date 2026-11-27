@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { getErrorMessage } from '../../lib/errors'
 import { listSalons, setSalonStatus, type Salon } from './superAdminApi'
 
 export function SalonsListPage() {
@@ -14,7 +15,7 @@ export function SalonsListPage() {
     try {
       setSalons(await listSalons())
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setLoading(false)
     }

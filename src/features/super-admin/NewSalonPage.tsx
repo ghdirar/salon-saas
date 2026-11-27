@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
+import { getErrorMessage } from '../../lib/errors'
 import { createSalon, type SalonType } from './superAdminApi'
 
 const SALON_TYPES: SalonType[] = ['femmes', 'hommes', 'mixte', 'barbier']
@@ -33,7 +34,7 @@ export function NewSalonPage() {
       await createSalon({ slug, name, salonType })
       navigate('/admin')
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

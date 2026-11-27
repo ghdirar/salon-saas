@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getErrorMessage } from '../../lib/errors'
 import type { Database } from '../../types/database'
 import { MessageTemplatesEditor } from './MessageTemplatesEditor'
 import {
@@ -77,7 +78,7 @@ export function SettingsPage() {
       )
       setSaved(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setSaving(false)
     }

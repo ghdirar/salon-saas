@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
+import { getErrorMessage } from '../../lib/errors'
 import type { Service } from './servicesApi'
 import {
   createTimeOff,
@@ -77,7 +78,7 @@ export function StaffEditor({ staff, services }: { staff: Staff; services: Servi
           .map((d) => ({ weekday: d.weekday, start_time: d.start, end_time: d.end })),
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -92,7 +93,7 @@ export function StaffEditor({ staff, services }: { staff: Staff; services: Servi
       setTimeOffReason('')
       setTimeOff(await listTimeOff(staff.id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(getErrorMessage(err))
     }
   }
 

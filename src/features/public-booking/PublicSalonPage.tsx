@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { LanguageSwitcher } from '../../components/LanguageSwitcher'
+import { getErrorMessage } from '../../lib/errors'
 import {
   createPublicBooking,
   getAvailableSlots,
@@ -111,7 +112,7 @@ export function PublicSalonPage() {
       })
       setConfirmation({ status: result.status, cancelToken: result.cancel_token })
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = getErrorMessage(err)
       setError(
         message.includes('no longer available')
           ? t('booking.slotTaken')
