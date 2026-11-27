@@ -1,0 +1,42 @@
+{
+  "common": {
+    "appName": "صالون ساس",
+    "loading": "جار التحميل…",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "save": "حفظ",
+    "back": "رجوع",
+    "next": "التالي",
+    "language": "اللغة"
+  },
+  "booking": {
+    "step1Title": "اختر الخدمة",
+    "step2Title": "اختر الحلاق",
+    "anyStaff": "لا يهم",
+    "step3Title": "اختر الموعد",
+    "step4Title": "معلوماتك",
+    "name": "الاسم",
+    "phone": "الهاتف",
+    "confirmBooking": "تأكيد الموعد",
+    "confirmedTitle": "تم تأكيد الموعد",
+    "noSlots": "لا توجد مواعيد متاحة لهذا اليوم",
+    "cancelBooking": "إلغاء الموعد",
+    "rescheduleBooking": "تغيير موعد الحجز"
+  },
+  "dashboard": {
+    "agenda": "الأجندة",
+    "services": "الخدمات",
+    "team": "الفريق",
+    "clients": "الزبائن",
+    "stats": "الإحصائيات",
+    "settings": "الإعدادات",
+    "remindByWhatsApp": "تذكير عبر واتساب"
+  },
+  "admin": {
+    "salons": "الصالونات",
+    "newSalon": "صالون جديد",
+    "paidUntil": "الاشتراك مدفوع حتى",
+    "suspend": "تعليق",
+    "reactivate": "إعادة التفعيل"
+  }
+}

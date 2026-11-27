@@ -1,0 +1,42 @@
+{
+  "common": {
+    "appName": "Salon SaaS",
+    "loading": "Chargement…",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "back": "Retour",
+    "next": "Suivant",
+    "language": "Langue"
+  },
+  "booking": {
+    "step1Title": "Choisissez un service",
+    "step2Title": "Choisissez un coiffeur",
+    "anyStaff": "Peu importe",
+    "step3Title": "Choisissez un créneau",
+    "step4Title": "Vos coordonnées",
+    "name": "Nom",
+    "phone": "Téléphone",
+    "confirmBooking": "Confirmer le rendez-vous",
+    "confirmedTitle": "Rendez-vous confirmé",
+    "noSlots": "Aucun créneau disponible pour ce jour",
+    "cancelBooking": "Annuler le rendez-vous",
+    "rescheduleBooking": "Déplacer le rendez-vous"
+  },
+  "dashboard": {
+    "agenda": "Agenda",
+    "services": "Services",
+    "team": "Équipe",
+    "clients": "Clients",
+    "stats": "Statistiques",
+    "settings": "Paramètres",
+    "remindByWhatsApp": "Rappeler par WhatsApp"
+  },
+  "admin": {
+    "salons": "Salons",
+    "newSalon": "Nouveau salon",
+    "paidUntil": "Abonnement payé jusqu'au",
+    "suspend": "Suspendre",
+    "reactivate": "Réactiver"
+  }
+}
