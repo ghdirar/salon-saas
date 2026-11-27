@@ -103,6 +103,18 @@ Fait :
 - `src/lib/whatsapp.ts` : utilitaires purs (rendu de template, normalisation de numéro algérien vers le format international, construction du lien `wa.me`) + 6 tests Vitest
 - **Testé manuellement dans le navigateur** : création d'un rendez-vous manuel, changement de statut, consultation de la fiche client et de l'historique, statistiques à jour — un bug de fuseau horaire découvert et corrigé pendant ces tests (voir DECISIONS.md)
 
-## Phase 8 — Abonnements, lecture seule, PWA, perf, a11y — À FAIRE
+## Phase 8 — Abonnements, lecture seule, PWA, perf, a11y — TERMINÉE
+
+Fait :
+
+- **Migration 0011** : fonction `is_salon_writable` + toutes les policies RLS d'écriture des tables liées à un salon mises à jour pour exiger un abonnement actif ; **7 nouveaux tests pgTAP** (expiration, blocage des écritures, lecture toujours possible, renouvellement par le super admin qui restaure l'accès) → **56/56 tests base de données verts**
+- Bannière « lecture seule » affichée dans le tableau de bord salon quand l'abonnement est expiré ou le salon suspendu
+- **Icônes PWA réelles** générées (`public/pwa-192x192.png`, `public/pwa-512x512.png`)
+- **Découpage du bundle par route** (`React.lazy`) pour les espaces authentifiés
+- **Lighthouse** sur la page publique (build de production) : performance 98, accessibilité 100, bonnes pratiques 100 (objectif ≥ 90 dépassé) ; catégorie PWA non notée par l'outil (retirée de Lighthouse 12+), vérifiée manuellement (manifeste, service worker, installable)
+- **CI** : nouveau job `db-test` qui lance Supabase local (Docker) et exécute la suite pgTAP complète sur chaque push/PR
+- **En-têtes de sécurité Cloudflare Pages** (`public/_headers`)
+
+## Phase 9 — E2E complets, bugfix, doc, déploiement — À FAIRE
 
 ## Phase 9 — E2E complets, bugfix, doc, déploiement — À FAIRE

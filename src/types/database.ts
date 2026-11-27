@@ -620,6 +620,7 @@ export type Database = {
       get_booking_by_token: { Args: { p_token: string }; Returns: Json }
       get_public_salon: { Args: { p_slug: string }; Returns: Json }
       is_salon_member: { Args: { p_salon_id: string }; Returns: boolean }
+      is_salon_writable: { Args: { p_salon_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       keepalive_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_memberships: {
