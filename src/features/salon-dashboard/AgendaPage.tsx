@@ -164,6 +164,7 @@ export function AgendaPage() {
           />
           <button
             type="button"
+            data-testid="new-appointment-toggle"
             onClick={() => setShowForm((v) => !v)}
             className="rounded bg-salon-primary px-3 py-1.5 text-sm text-white"
           >
@@ -183,6 +184,7 @@ export function AgendaPage() {
             Coiffeur
             <select
               required
+              data-testid="new-appointment-staff"
               value={formStaffId}
               onChange={(e) => setFormStaffId(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1"
@@ -201,6 +203,7 @@ export function AgendaPage() {
             Service
             <select
               required
+              data-testid="new-appointment-service"
               value={formServiceId}
               onChange={(e) => setFormServiceId(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1"
@@ -220,6 +223,7 @@ export function AgendaPage() {
             <input
               type="time"
               required
+              data-testid="new-appointment-time"
               value={formTime}
               onChange={(e) => setFormTime(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1"
@@ -229,6 +233,7 @@ export function AgendaPage() {
             Client
             <input
               required
+              data-testid="new-appointment-client-name"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1"
@@ -238,12 +243,17 @@ export function AgendaPage() {
             Téléphone
             <input
               required
+              data-testid="new-appointment-client-phone"
               value={formPhone}
               onChange={(e) => setFormPhone(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1"
             />
           </label>
-          <button type="submit" className="rounded bg-salon-primary px-3 py-1.5 text-white">
+          <button
+            type="submit"
+            data-testid="new-appointment-submit"
+            className="rounded bg-salon-primary px-3 py-1.5 text-white"
+          >
             Créer
           </button>
         </form>

@@ -47,6 +47,7 @@ export function NewSalonPage() {
           Nom du salon
           <input
             required
+            data-testid="new-salon-name"
             value={name}
             onChange={(e) => {
               setName(e.target.value)
@@ -60,6 +61,7 @@ export function NewSalonPage() {
           <input
             required
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            data-testid="new-salon-slug"
             value={slug}
             onChange={(e) => {
               setSlug(e.target.value)
@@ -90,6 +92,7 @@ export function NewSalonPage() {
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
           type="submit"
+          data-testid="new-salon-submit"
           disabled={submitting}
           className="mt-2 rounded bg-salon-primary px-4 py-2 font-medium text-white disabled:opacity-50"
         >

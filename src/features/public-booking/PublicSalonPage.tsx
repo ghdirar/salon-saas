@@ -124,7 +124,11 @@ export function PublicSalonPage() {
 
   if (confirmation) {
     return (
-      <main className="mx-auto max-w-sm px-4 py-10 text-center" style={style}>
+      <main
+        className="mx-auto max-w-sm px-4 py-10 text-center"
+        style={style}
+        data-testid="booking-confirmed"
+      >
         <h1 className="text-xl font-semibold text-[var(--salon-primary)]">
           {t('booking.confirmedTitle')}
         </h1>
@@ -136,6 +140,7 @@ export function PublicSalonPage() {
         <p className="mt-4 text-sm text-gray-500">{t('booking.manageBookingLinkHint')}</p>
         <Link
           to={`/b/${confirmation.cancelToken}`}
+          data-testid="manage-link"
           className="mt-1 block break-all text-sm text-[var(--salon-primary)] underline"
         >
           {window.location.origin}/b/{confirmation.cancelToken}
@@ -169,6 +174,7 @@ export function PublicSalonPage() {
               <li key={s.id}>
                 <button
                   type="button"
+                  data-testid={`service-${s.id}`}
                   onClick={() => {
                     setServiceId(s.id)
                     setStaffId(null)
@@ -194,6 +200,7 @@ export function PublicSalonPage() {
             <li>
               <button
                 type="button"
+                data-testid="staff-any"
                 onClick={() => {
                   setStaffId(null)
                   setStep(3)
@@ -207,6 +214,7 @@ export function PublicSalonPage() {
               <li key={s.id}>
                 <button
                   type="button"
+                  data-testid={`staff-${s.id}`}
                   onClick={() => {
                     setStaffId(s.id)
                     setStep(3)
@@ -231,6 +239,7 @@ export function PublicSalonPage() {
             {t('booking.selectDate')}
             <input
               type="date"
+              data-testid="date-input"
               value={date}
               min={todayIsoDate()}
               onChange={(e) => setDate(e.target.value)}
@@ -240,13 +249,16 @@ export function PublicSalonPage() {
           {slotsLoading ? (
             <p className="text-gray-500">{t('common.loading')}</p>
           ) : slots.length === 0 ? (
-            <p className="text-gray-500">{t('booking.noSlots')}</p>
+            <p className="text-gray-500" data-testid="no-slots">
+              {t('booking.noSlots')}
+            </p>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2" data-testid="slot-list">
               {Array.from(new Map(slots.map((s) => [s.slot_start, s])).values()).map((slot) => (
                 <button
                   key={slot.slot_start}
                   type="button"
+                  data-testid={`slot-${slot.slot_start}`}
                   onClick={() => {
                     setSelectedSlot(slot)
                     setStep(4)
@@ -281,6 +293,7 @@ export function PublicSalonPage() {
               {t('booking.name')}
               <input
                 required
+                data-testid="client-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="rounded border border-gray-300 px-3 py-2"
@@ -291,6 +304,7 @@ export function PublicSalonPage() {
               <input
                 required
                 type="tel"
+                data-testid="client-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="rounded border border-gray-300 px-3 py-2"
@@ -315,6 +329,7 @@ export function PublicSalonPage() {
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
+              data-testid="confirm-booking"
               disabled={submitting}
               className="mt-2 rounded bg-[var(--salon-primary)] px-4 py-2 font-medium text-white disabled:opacity-50"
             >

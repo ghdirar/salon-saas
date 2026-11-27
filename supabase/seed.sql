@@ -2,11 +2,39 @@
 -- Arabic) with services, staff, working hours, clients and a few
 -- appointments. Used for local development and manual QA — not run in CI.
 
-insert into auth.users (id, email) values
-  ('10000000-0000-0000-0000-000000000001', 'superadmin@salon-saas.test'),
-  ('10000000-0000-0000-0000-000000000002', 'owner@salon-elegance.test'),
-  ('10000000-0000-0000-0000-000000000003', 'owner@salon-anaka.test')
+-- Test password for every seeded account below: "Test1234!" (bcrypt-hashed
+-- via pgcrypto, the same format Supabase Auth/GoTrue expects). Local
+-- development and CI e2e tests only — never applied to a production seed.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, confirmation_token, recovery_token,
+  email_change_token_new, email_change,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-0000-0000-000000000001',
+   'authenticated', 'authenticated', 'superadmin@salon-saas.test',
+   extensions.crypt('Test1234!', extensions.gen_salt('bf')), now(), '', '', '', '',
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-0000-0000-000000000002',
+   'authenticated', 'authenticated', 'owner@salon-elegance.test',
+   extensions.crypt('Test1234!', extensions.gen_salt('bf')), now(), '', '', '', '',
+   '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-0000-0000-000000000003',
+   'authenticated', 'authenticated', 'owner@salon-anaka.test',
+   extensions.crypt('Test1234!', extensions.gen_salt('bf')), now(), '', '', '', '',
+   '{"provider":"email","providers":["email"]}', '{}', now(), now())
 on conflict (id) do nothing;
+
+insert into auth.identities (
+  id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+) values
+  (gen_random_uuid(), '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
+   '{"sub":"10000000-0000-0000-0000-000000000001","email":"superadmin@salon-saas.test"}', 'email', now(), now(), now()),
+  (gen_random_uuid(), '10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002',
+   '{"sub":"10000000-0000-0000-0000-000000000002","email":"owner@salon-elegance.test"}', 'email', now(), now(), now()),
+  (gen_random_uuid(), '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003',
+   '{"sub":"10000000-0000-0000-0000-000000000003","email":"owner@salon-anaka.test"}', 'email', now(), now(), now())
+on conflict do nothing;
 
 insert into public.super_admins (user_id) values
   ('10000000-0000-0000-0000-000000000001')

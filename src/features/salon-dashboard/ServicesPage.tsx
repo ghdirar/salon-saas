@@ -63,7 +63,7 @@ export function ServicesPage() {
       <h1 className="mb-4 text-xl font-semibold">{t('dashboard.services')}</h1>
       {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
 
-      <table className="mb-6 w-full border-collapse text-sm">
+      <table className="mb-6 w-full border-collapse text-sm" data-testid="services-table">
         <thead>
           <tr className="border-b">
             <th className="p-2 text-start">Nom</th>
@@ -100,6 +100,7 @@ export function ServicesPage() {
           Nom
           <input
             required
+            data-testid="new-service-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="rounded border border-gray-300 px-3 py-2"
@@ -140,6 +141,7 @@ export function ServicesPage() {
         </div>
         <button
           type="submit"
+          data-testid="new-service-submit"
           className="mt-1 rounded bg-salon-primary px-4 py-2 font-medium text-white"
         >
           {t('common.save')}

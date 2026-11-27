@@ -36,6 +36,7 @@ export function LoginPage() {
           <input
             type="email"
             required
+            data-testid="login-email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="rounded border border-gray-300 px-3 py-2"
@@ -47,6 +48,7 @@ export function LoginPage() {
           <input
             type="password"
             required
+            data-testid="login-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="rounded border border-gray-300 px-3 py-2"
@@ -56,6 +58,7 @@ export function LoginPage() {
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
           type="submit"
+          data-testid="login-submit"
           disabled={submitting}
           className="mt-2 rounded bg-salon-primary px-4 py-2 font-medium text-white disabled:opacity-50"
         >

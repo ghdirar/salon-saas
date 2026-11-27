@@ -2,7 +2,7 @@
 
 Application web (PWA) multi-salons de gestion de rendez-vous pour salons de coiffure (Algérie). Un seul code, une seule base de données Supabase, chaque salon a son espace isolé (Row Level Security).
 
-Voir [PROGRESS.md](./PROGRESS.md) pour l'avancement, [DECISIONS.md](./DECISIONS.md) pour les choix techniques, [BLOCKERS.md](./BLOCKERS.md) pour ce qui attend une action humaine.
+Voir [PROGRESS.md](./PROGRESS.md) pour l'avancement, [DECISIONS.md](./DECISIONS.md) pour les choix techniques, [BLOCKERS.md](./BLOCKERS.md) pour ce qui attend une action humaine, et [REPORT.md](./REPORT.md) pour le rapport final (ce qui est fait, résultats des tests, ce qui reste à faire).
 
 ## Stack
 
@@ -61,7 +61,7 @@ npm run e2e          # tests end-to-end (Playwright) : FR et AR/RTL
 npm run check        # lint + format + typecheck + tests unitaires + build (à lancer avant tout commit)
 ```
 
-`db:test` nécessite que la base locale tourne (`npm run db:start`).
+`db:test` nécessite que la base locale tourne (`npm run db:start`). `e2e` nécessite en plus un build à jour (`npm run build`) avec `.env` pointant vers Supabase local — la commande `preview` est lancée automatiquement par Playwright. Les comptes de test (mot de passe `Test1234!` pour tous) sont créés par `supabase/seed.sql` : `superadmin@salon-saas.test`, `owner@salon-elegance.test`, `owner@salon-anaka.test`.
 
 ## Déploiement
 
@@ -82,8 +82,18 @@ npm run check        # lint + format + typecheck + tests unitaires + build (à l
 
 ### CI
 
-`.github/workflows/ci.yml` lance `npm run check` et les tests e2e sur chaque push/PR.
+`.github/workflows/ci.yml` lance `npm run check`, la suite pgTAP complète (Supabase local via Docker sur le runner) et les tests e2e Playwright sur chaque push/PR.
 `.github/workflows/keepalive.yml` ping la base Supabase toutes les 4 jours pour éviter la pause automatique du plan gratuit (inactivité > 7 jours) — nécessite les secrets GitHub `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+`.github/workflows/backup.yml` exporte un dump SQL complet chaque nuit — nécessite le secret GitHub `SUPABASE_DB_URL` (voir BLOCKERS.md).
+
+### Sauvegarde manuelle
+
+```powershell
+$env:SUPABASE_DB_URL = "postgresql://postgres:<mot-de-passe>@<host>:5432/postgres"
+npm run backup
+```
+
+Écrit un export SQL horodaté dans `backups/` (dossier ignoré par git — ces fichiers contiennent des données clients réelles).
 
 ## Ajouter un nouveau salon
 

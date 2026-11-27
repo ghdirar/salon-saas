@@ -37,6 +37,7 @@ export function DashboardNav() {
             key={path}
             to={`/app/${path}`}
             end={path === ''}
+            data-testid={`nav-${path || 'agenda'}`}
             className={({ isActive }) =>
               `border-b-2 px-1 pb-2 ${
                 isActive

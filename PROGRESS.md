@@ -115,6 +115,16 @@ Fait :
 - **CI** : nouveau job `db-test` qui lance Supabase local (Docker) et exécute la suite pgTAP complète sur chaque push/PR
 - **En-têtes de sécurité Cloudflare Pages** (`public/_headers`)
 
-## Phase 9 — E2E complets, bugfix, doc, déploiement — À FAIRE
+## Phase 9 — E2E complets, bugfix, doc, déploiement — TERMINÉE
 
-## Phase 9 — E2E complets, bugfix, doc, déploiement — À FAIRE
+Fait :
+
+- **Comptes de test seedés avec mot de passe fonctionnel** (`supabase/seed.sql` : hash bcrypt via `pgcrypto`, identités `auth.identities`) pour `superadmin@salon-saas.test`, `owner@salon-elegance.test`, `owner@salon-anaka.test` (mot de passe `Test1234!` pour tous) — rend les tests e2e et le développement local reproductibles sans étape manuelle.
+- **`data-testid` ajoutés aux éléments interactifs clés** (étapes de réservation, formulaires salon/super admin) pour des sélecteurs de test stables et indépendants de la langue (FR/AR).
+- **3 nouveaux parcours e2e Playwright** : réservation client complète + annulation (`public-booking.spec.ts`), connexion propriétaire + ajout d'un service + création d'un rendez-vous (`salon-dashboard.spec.ts`), connexion super admin + création d'un salon (`super-admin.spec.ts`) — exécutés sur les projets FR et AR/RTL existants → **12/12 tests e2e verts**
+- **Bugs trouvés et corrigés pendant l'écriture des tests** : collisions de données entre exécutions concurrentes/répétées (numéro de téléphone et créneau fixes réutilisés par plusieurs tests) — corrigé en généralisant des valeurs uniques par exécution ; voir DECISIONS.md.
+- **CI e2e** : le job `e2e` démarre désormais Supabase local (Docker), construit le frontend avec les variables d'environnement pointant vers cette base, puis lance la suite Playwright complète.
+- **Script de sauvegarde** (`npm run backup`, `scripts/backup.cjs`) : export SQL complet via `supabase db dump`, testé contre la base locale. Workflow planifié `.github/workflows/backup.yml` (quotidien, nécessite le secret `SUPABASE_DB_URL` — voir BLOCKERS.md).
+- **REPORT.md** : rapport final (fait / résultats des tests / reste à faire / ajouter un salon / migration vers l'API WhatsApp Business).
+
+Récapitulatif final des tests : **22/22 Vitest**, **56/56 pgTAP**, **12/12 Playwright (FR+AR)**, `npm run check` vert, Lighthouse 98/100/100.

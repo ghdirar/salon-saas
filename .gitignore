@@ -40,3 +40,6 @@ test-results
 supabase/.branches
 supabase/.temp
 
+# Database backups (contain real customer data, never commit)
+backups/
+

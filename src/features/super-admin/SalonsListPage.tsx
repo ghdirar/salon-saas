@@ -36,11 +36,15 @@ export function SalonsListPage() {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t('admin.salons')}</h1>
-        <Link to="/admin/new" className="rounded bg-salon-primary px-3 py-2 text-sm text-white">
+        <Link
+          to="/admin/new"
+          data-testid="new-salon-link"
+          className="rounded bg-salon-primary px-3 py-2 text-sm text-white"
+        >
           {t('admin.newSalon')}
         </Link>
       </div>
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full border-collapse text-sm" data-testid="salons-table">
         <thead>
           <tr className="border-b text-start">
             <th className="p-2 text-start">Nom</th>
@@ -52,7 +56,7 @@ export function SalonsListPage() {
         </thead>
         <tbody>
           {salons.map((salon) => (
-            <tr key={salon.id} className="border-b">
+            <tr key={salon.id} className="border-b" data-testid={`salon-row-${salon.slug}`}>
               <td className="p-2">{salon.name}</td>
               <td className="p-2">
                 <code>{salon.slug}</code>

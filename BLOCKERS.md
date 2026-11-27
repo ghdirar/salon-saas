@@ -25,3 +25,9 @@ Je prépare la configuration (`wrangler.toml` / build settings documentés) en P
 ## 3. Docker (Supabase local)
 
 La CLI Supabase nécessite Docker Desktop pour lancer la base locale (`supabase start`). Si Docker n'est pas installé/démarré sur cette machine, je documenterai les migrations et tests SQL mais ne pourrai pas les exécuter localement tant que Docker n'est pas disponible — à vérifier en Phase 2.
+
+→ Résolu : Docker était disponible, tout le développement/tests a pu être fait en local (voir PROGRESS.md).
+
+## 4. Sauvegardes planifiées (Phase 9)
+
+Le script `npm run backup` et le workflow `.github/workflows/backup.yml` sont prêts, mais nécessitent le secret GitHub `SUPABASE_DB_URL` (chaîne de connexion Postgres du projet Supabase cloud, trouvable dans Project Settings > Database > Connection string, mode « URI »). Sans projet cloud (voir point 1), ce workflow ne peut pas s'exécuter réellement ; vous pouvez en attendant lancer `npm run backup` manuellement en local avec `SUPABASE_DB_URL` pointant vers votre base locale (`postgresql://postgres:postgres@127.0.0.1:54322/postgres`).

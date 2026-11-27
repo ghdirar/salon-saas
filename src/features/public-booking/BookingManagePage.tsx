@@ -118,7 +118,7 @@ export function BookingManagePage() {
         <p className="font-medium">{booking.service_name}</p>
         <p className="text-sm text-gray-600">{booking.staff_name}</p>
         <p className="mt-2">{formatDateTime(booking.starts_at, salon?.timezone ?? 'UTC')}</p>
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-gray-500" data-testid="booking-status">
           {t('booking.status')} : {t(STATUS_KEY[booking.status])}
         </p>
       </div>
@@ -141,6 +141,7 @@ export function BookingManagePage() {
           </button>
           <button
             type="button"
+            data-testid="cancel-booking"
             disabled={busy}
             onClick={() => void handleCancel()}
             className="rounded bg-red-600 px-4 py-2 text-sm text-white disabled:opacity-50"
