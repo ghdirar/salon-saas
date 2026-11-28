@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '../../lib/errors'
 import { createSalon, type SalonType } from './superAdminApi'
 
-const SALON_TYPES: SalonType[] = ['femmes', 'hommes', 'mixte', 'barbier']
+const SALON_TYPES: SalonType[] = ['femmes']
 
 function slugify(value: string): string {
   return value
@@ -22,7 +22,7 @@ export function NewSalonPage() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
-  const [salonType, setSalonType] = useState<SalonType>('mixte')
+  const [salonType, setSalonType] = useState<SalonType>('femmes')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 

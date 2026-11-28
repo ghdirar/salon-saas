@@ -20,6 +20,8 @@ const WEEKDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi',
 type ConfirmationMode = Database['public']['Enums']['confirmation_mode']
 type SalonType = Database['public']['Enums']['salon_type']
 
+const AVAILABLE_SALON_TYPES: SalonType[] = ['femmes']
+
 const SALON_TYPE_LABEL: Record<SalonType, string> = {
   femmes: 'Femmes',
   hommes: 'Hommes',
@@ -169,7 +171,7 @@ export function SettingsPage() {
               onChange={(e) => setSalon({ ...salon, salon_type: e.target.value as SalonType })}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
             >
-              {(Object.keys(SALON_TYPE_LABEL) as SalonType[]).map((type) => (
+              {AVAILABLE_SALON_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {SALON_TYPE_LABEL[type]}
                 </option>
