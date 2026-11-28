@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ClockIcon, MessageSquareIcon, PlusIcon, UserIcon } from '../../components/Icons'
 import { buildWhatsAppLink, renderMessageTemplate } from '../../lib/whatsapp'
 import {
   createManualAppointment,
   listAppointmentsInRange,
   rescheduleAppointment,
+  setAppointmentStaff,
   setAppointmentStatus,
   type AgendaAppointment,
   type AppointmentStatus,
@@ -31,6 +33,14 @@ const STATUS_LABEL: Record<AppointmentStatus, string> = {
   completed: 'Terminé',
   cancelled: 'Annulé',
   no_show: 'Absence',
+}
+
+const STATUS_PILL_CLASS: Record<AppointmentStatus, string> = {
+  pending: 'bg-amber-100 text-amber-800 border-amber-200',
+  confirmed: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  completed: 'bg-blue-100 text-blue-800 border-blue-200',
+  cancelled: 'bg-rose-100 text-rose-800 border-rose-200',
+  no_show: 'bg-slate-100 text-slate-800 border-slate-200',
 }
 
 function toIsoDate(d: Date): string {
@@ -92,6 +102,16 @@ export function AgendaPage() {
     await reload()
   }
 
+  async function handleStaffChange(appt: AgendaAppointment, staffId: string) {
+    setError(null)
+    try {
+      await setAppointmentStaff(appt.id, staffId)
+      await reload()
+    } catch {
+      setError('Cette coiffeuse a déjà un rendez-vous sur ce créneau.')
+    }
+  }
+
   async function handleMove(appt: AgendaAppointment) {
     const newTime = window.prompt('Nouvelle heure (HH:MM) :', appt.starts_at.slice(11, 16))
     if (!newTime) return
@@ -141,148 +161,248 @@ export function AgendaPage() {
     }
   }
 
-  if (loading) return <p className="text-gray-500">{t('common.loading')}</p>
+  if (loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-violet-600 border-t-transparent" />
+          <p className="text-sm text-slate-500">{t('common.loading')}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t('dashboard.agenda')}</h1>
-        <div className="flex items-center gap-2">
-          <select
-            value={view}
-            onChange={(e) => setView(e.target.value as View)}
-            className="rounded border border-gray-300 px-2 py-1 text-sm"
-          >
-            <option value="day">Jour</option>
-            <option value="week">Semaine</option>
-          </select>
+      {/* Toolbar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            {t('dashboard.agenda')}
+          </h1>
+          <p className="text-xs text-slate-500">Planning et suivi des rendez-vous</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setView('day')}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                view === 'day'
+                  ? 'bg-violet-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Jour
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('week')}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                view === 'week'
+                  ? 'bg-violet-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Semaine
+            </button>
+          </div>
+
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded border border-gray-300 px-2 py-1 text-sm"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
           />
+
           <button
             type="button"
             data-testid="new-appointment-toggle"
             onClick={() => setShowForm((v) => !v)}
-            className="rounded bg-salon-primary px-3 py-1.5 text-sm text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-violet-500/20 hover:from-violet-700 hover:to-indigo-700 transition"
           >
-            Nouveau rendez-vous
+            <PlusIcon className="h-4 w-4" />
+            <span>Nouveau rendez-vous</span>
           </button>
         </div>
       </div>
 
-      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      {error && (
+        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
 
+      {/* Manual Appointment Form */}
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="mb-6 flex flex-wrap items-end gap-2 rounded border border-gray-200 p-3 text-sm"
+          className="glass-card mb-6 rounded-2xl p-5 shadow-md animate-fade-in-up"
         >
-          <label className="flex flex-col gap-1">
-            Coiffeur
-            <select
-              required
-              data-testid="new-appointment-staff"
-              value={formStaffId}
-              onChange={(e) => setFormStaffId(e.target.value)}
-              className="rounded border border-gray-300 px-2 py-1"
-            >
-              <option value="" disabled>
-                —
-              </option>
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.display_name}
+          <div className="mb-3 text-sm font-bold text-slate-900">Ajouter un rendez-vous manuel</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>Coiffeur</span>
+              <select
+                required
+                data-testid="new-appointment-staff"
+                value={formStaffId}
+                onChange={(e) => setFormStaffId(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="" disabled>
+                  Sélectionner…
                 </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            Service
-            <select
-              required
-              data-testid="new-appointment-service"
-              value={formServiceId}
-              onChange={(e) => setFormServiceId(e.target.value)}
-              className="rounded border border-gray-300 px-2 py-1"
-            >
-              <option value="" disabled>
-                —
-              </option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>Prestation</span>
+              <select
+                required
+                data-testid="new-appointment-service"
+                value={formServiceId}
+                onChange={(e) => setFormServiceId(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="" disabled>
+                  Sélectionner…
                 </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            Heure
-            <input
-              type="time"
-              required
-              data-testid="new-appointment-time"
-              value={formTime}
-              onChange={(e) => setFormTime(e.target.value)}
-              className="rounded border border-gray-300 px-2 py-1"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            Client
-            <input
-              required
-              data-testid="new-appointment-client-name"
-              value={formName}
-              onChange={(e) => setFormName(e.target.value)}
-              className="rounded border border-gray-300 px-2 py-1"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            Téléphone
-            <input
-              required
-              data-testid="new-appointment-client-phone"
-              value={formPhone}
-              onChange={(e) => setFormPhone(e.target.value)}
-              className="rounded border border-gray-300 px-2 py-1"
-            />
-          </label>
-          <button
-            type="submit"
-            data-testid="new-appointment-submit"
-            className="rounded bg-salon-primary px-3 py-1.5 text-white"
-          >
-            Créer
-          </button>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>Heure</span>
+              <input
+                type="time"
+                required
+                data-testid="new-appointment-time"
+                value={formTime}
+                onChange={(e) => setFormTime(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>Nom du client</span>
+              <input
+                required
+                placeholder="Ex. Amira"
+                data-testid="new-appointment-client-name"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>Téléphone</span>
+              <input
+                required
+                placeholder="05 XX XX XX XX"
+                data-testid="new-appointment-client-phone"
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </label>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              data-testid="new-appointment-submit"
+              className="rounded-lg bg-violet-600 px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-violet-700"
+            >
+              Créer le rendez-vous
+            </button>
+          </div>
         </form>
       )}
 
+      {/* Agenda Grid */}
       {view === 'day' ? (
         <div
-          className="grid gap-3"
+          className="grid gap-4"
           style={{ gridTemplateColumns: `repeat(${Math.max(staffList.length, 1)}, minmax(0,1fr))` }}
         >
           {staffList.map((staff) => (
-            <div key={staff.id} className="rounded border border-gray-200 p-2">
-              <h3 className="mb-2 text-sm font-medium">{staff.display_name}</h3>
-              <ul className="flex flex-col gap-2">
+            <div key={staff.id} className="glass-card rounded-2xl p-4 shadow-xs">
+              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700 text-xs font-bold">
+                    {staff.display_name[0]?.toUpperCase() ?? 'S'}
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">{staff.display_name}</h3>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {appointments.filter((a) => a.staff_id === staff.id).length} RDV
+                </span>
+              </div>
+
+              <ul className="flex flex-col gap-2.5">
                 {appointments
                   .filter((a) => a.staff_id === staff.id)
                   .map((appt) => (
-                    <li key={appt.id} className="rounded border border-gray-200 p-2 text-xs">
-                      <p className="font-medium">
-                        {appt.starts_at.slice(11, 16)} — {appt.service_name}
-                      </p>
-                      <p>{appt.client_name}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <li
+                      key={appt.id}
+                      className="card-hover rounded-xl border border-slate-200/90 bg-white p-3 text-xs shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span className="inline-flex items-center gap-1 text-violet-700">
+                          <ClockIcon className="h-3 w-3" />
+                          {appt.starts_at.slice(11, 16)}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${STATUS_PILL_CLASS[appt.status]}`}
+                        >
+                          {STATUS_LABEL[appt.status]}
+                        </span>
+                      </div>
+
+                      <div className="mt-1 font-semibold text-slate-800">{appt.service_name}</div>
+                      <div className="text-slate-500 flex items-center gap-1 mt-0.5">
+                        <UserIcon className="h-3 w-3" />
+                        <span>{appt.client_name}</span>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
+                        <select
+                          value={appt.staff_id}
+                          onChange={(e) => void handleStaffChange(appt, e.target.value)}
+                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium"
+                        >
+                          {staffList.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.display_name}
+                            </option>
+                          ))}
+                        </select>
+
                         <select
                           value={appt.status}
                           onChange={(e) =>
                             void handleStatusChange(appt, e.target.value as AppointmentStatus)
                           }
-                          className="rounded border border-gray-300 px-1 py-0.5 text-xs"
+                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium"
                         >
                           {STATUS_OPTIONS.map((s) => (
                             <option key={s} value={s}>
@@ -290,32 +410,37 @@ export function AgendaPage() {
                             </option>
                           ))}
                         </select>
+
                         <button
                           type="button"
                           onClick={() => void handleMove(appt)}
-                          className="rounded border border-gray-300 px-1 py-0.5"
+                          className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-50"
                         >
                           Déplacer
                         </button>
+
                         <a
                           href={remindUrl(appt)}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border border-green-300 px-1 py-0.5 text-green-700"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 transition"
                         >
-                          {t('dashboard.remindByWhatsApp')}
+                          <MessageSquareIcon className="h-3 w-3 text-emerald-600" />
+                          <span>{t('dashboard.remindByWhatsApp')}</span>
                         </a>
                       </div>
                     </li>
                   ))}
                 {appointments.filter((a) => a.staff_id === staff.id).length === 0 && (
-                  <li className="text-gray-400">—</li>
+                  <li className="py-8 text-center text-xs text-slate-400">Aucun rendez-vous</li>
                 )}
               </ul>
             </div>
           ))}
           {staffList.length === 0 && (
-            <p className="text-gray-500">Ajoutez un coiffeur dans l&apos;onglet Équipe.</p>
+            <p className="text-center text-sm text-slate-500 py-12">
+              Ajoutez un coiffeur dans l&apos;onglet Équipe pour afficher l'agenda.
+            </p>
           )}
         </div>
       ) : (
@@ -326,17 +451,25 @@ export function AgendaPage() {
             const dayIso = toIsoDate(day)
             const dayAppts = appointments.filter((a) => a.starts_at.slice(0, 10) === dayIso)
             return (
-              <div key={dayIso} className="rounded border border-gray-200 p-2">
-                <p className="mb-1 font-medium">
+              <div key={dayIso} className="glass-card rounded-xl p-2.5">
+                <div className="mb-2 font-bold text-slate-800 text-center border-b border-slate-100 pb-1">
                   {day.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}
-                </p>
-                <ul className="flex flex-col gap-1">
+                </div>
+                <ul className="flex flex-col gap-1.5">
                   {dayAppts.map((appt) => (
-                    <li key={appt.id} className="rounded bg-gray-50 p-1">
-                      {appt.starts_at.slice(11, 16)} {appt.staff_name.slice(0, 1)}.{' '}
-                      {appt.client_name}
+                    <li
+                      key={appt.id}
+                      className="rounded-lg bg-violet-50/80 p-1.5 border border-violet-100 text-[11px]"
+                    >
+                      <div className="font-bold text-violet-900">
+                        {appt.starts_at.slice(11, 16)}
+                      </div>
+                      <div className="truncate font-medium text-slate-700">{appt.client_name}</div>
                     </li>
                   ))}
+                  {dayAppts.length === 0 && (
+                    <li className="text-center text-slate-400 py-3 text-[10px]">—</li>
+                  )}
                 </ul>
               </div>
             )

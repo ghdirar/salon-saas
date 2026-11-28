@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PlusIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
 import { listServices, type Service } from './servicesApi'
 import { StaffEditor } from './StaffEditor'
@@ -50,54 +51,94 @@ export function TeamPage() {
     await reload()
   }
 
-  if (loading) return <p className="text-gray-500">{t('common.loading')}</p>
+  if (loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-violet-600 border-t-transparent" />
+          <p className="text-sm text-slate-500">{t('common.loading')}</p>
+        </div>
+      </div>
+    )
+  }
 
   const selected = staff.find((s) => s.id === selectedId) ?? null
 
   return (
-    <div>
-      <h1 className="mb-4 text-xl font-semibold">{t('dashboard.team')}</h1>
-      {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
+    <div className="space-y-6">
+      <div className="border-b border-slate-200/80 pb-4">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{t('dashboard.team')}</h1>
+        <p className="text-xs text-slate-500">
+          Membres du salon, prestations affectées, plannings & congés
+        </p>
+      </div>
 
-      <ul className="mb-4 flex flex-wrap gap-2">
-        {staff.map((member) => (
-          <li key={member.id}>
-            <button
-              type="button"
-              onClick={() => setSelectedId(member.id)}
-              className={`rounded border px-3 py-1.5 text-sm ${
-                selectedId === member.id
-                  ? 'border-salon-primary bg-salon-primary text-white'
-                  : 'border-gray-300'
-              } ${member.active ? '' : 'opacity-50'}`}
-            >
-              {member.display_name}
-            </button>
-            <button
-              type="button"
-              onClick={() => void toggleActive(member)}
-              className="ms-1 text-xs text-gray-500 hover:underline"
-            >
-              {member.active ? 'désactiver' : 'activer'}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
 
-      <form onSubmit={handleCreate} className="mb-6 flex gap-2">
+      {/* Staff pills */}
+      <div>
+        <div className="text-xs font-bold text-slate-700 mb-2.5">Membres de l’équipe</div>
+        <ul className="flex flex-wrap gap-2.5">
+          {staff.map((member) => (
+            <li key={member.id} className="inline-flex items-center">
+              <button
+                type="button"
+                onClick={() => setSelectedId(member.id)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-2xs transition ${
+                  selectedId === member.id
+                    ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300'
+                } ${member.active ? '' : 'opacity-50'}`}
+              >
+                <div
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                    selectedId === member.id
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {member.display_name[0]?.toUpperCase() ?? 'M'}
+                </div>
+                <span>{member.display_name}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleActive(member)}
+                className="ms-1.5 text-[11px] text-slate-400 hover:text-slate-700 hover:underline"
+              >
+                {member.active ? 'désactiver' : 'activer'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Add Staff form */}
+      <form
+        onSubmit={handleCreate}
+        className="glass-card flex max-w-md items-center gap-2 rounded-2xl p-2 shadow-xs"
+      >
         <input
           required
-          placeholder="Nom du coiffeur"
+          placeholder="Nom du nouveau coiffeur…"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
+          className="flex-1 rounded-xl border-none bg-transparent px-3 py-1.5 text-xs text-slate-900 focus:outline-none"
         />
-        <button type="submit" className="rounded bg-salon-primary px-3 py-2 text-sm text-white">
-          Ajouter
+        <button
+          type="submit"
+          className="inline-flex items-center gap-1 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-violet-700 transition"
+        >
+          <PlusIcon className="h-3.5 w-3.5" />
+          <span>Ajouter</span>
         </button>
       </form>
 
-      {selected && <StaffEditor key={selected.id} staff={selected} services={services} />}
+      {selected ? <StaffEditor key={selected.id} staff={selected} services={services} /> : null}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CheckIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
 import type { Database } from '../../types/database'
 import { MessageTemplatesEditor } from './MessageTemplatesEditor'
@@ -17,6 +18,14 @@ import { useSalon } from './useSalon'
 const WEEKDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 
 type ConfirmationMode = Database['public']['Enums']['confirmation_mode']
+type SalonType = Database['public']['Enums']['salon_type']
+
+const SALON_TYPE_LABEL: Record<SalonType, string> = {
+  femmes: 'Femmes',
+  hommes: 'Hommes',
+  mixte: 'Mixte',
+  barbier: 'Barbier',
+}
 
 interface DayRow {
   weekday: number
@@ -72,6 +81,7 @@ export function SettingsPage() {
         min_booking_notice_minutes: salon.min_booking_notice_minutes,
         cancellation_window_hours: salon.cancellation_window_hours,
         confirmation_mode: salon.confirmation_mode,
+        salon_type: salon.salon_type,
       })
       await Promise.all(
         days.map((d) => upsertOpeningHour(salonId, d.weekday, d.closed, d.open, d.close)),
@@ -84,150 +94,232 @@ export function SettingsPage() {
     }
   }
 
-  if (!salon) return <p className="text-gray-500">{t('common.loading')}</p>
+  if (!salon) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-violet-600 border-t-transparent" />
+          <p className="text-sm text-slate-500">{t('common.loading')}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="max-w-xl">
-      <h1 className="mb-4 text-xl font-semibold">{t('dashboard.settings')}</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Nom du salon
-          <input
-            value={salon.name}
-            onChange={(e) => setSalon({ ...salon, name: e.target.value })}
-            className="rounded border border-gray-300 px-3 py-2"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Couleur principale
-          <input
-            type="color"
-            value={salon.primary_color}
-            onChange={(e) => setSalon({ ...salon, primary_color: e.target.value })}
-            className="h-10 w-20 rounded border border-gray-300"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Adresse
-          <input
-            value={salon.address ?? ''}
-            onChange={(e) => setSalon({ ...salon, address: e.target.value })}
-            className="rounded border border-gray-300 px-3 py-2"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Téléphone
-          <input
-            value={salon.phone ?? ''}
-            onChange={(e) => setSalon({ ...salon, phone: e.target.value })}
-            className="rounded border border-gray-300 px-3 py-2"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Délai minimum de réservation (minutes)
-          <input
-            type="number"
-            min={0}
-            value={salon.min_booking_notice_minutes}
-            onChange={(e) =>
-              setSalon({ ...salon, min_booking_notice_minutes: Number(e.target.value) })
-            }
-            className="rounded border border-gray-300 px-3 py-2"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Fenêtre d&apos;annulation (heures)
-          <input
-            type="number"
-            min={0}
-            value={salon.cancellation_window_hours}
-            onChange={(e) =>
-              setSalon({ ...salon, cancellation_window_hours: Number(e.target.value) })
-            }
-            className="rounded border border-gray-300 px-3 py-2"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Mode de confirmation
-          <select
-            value={salon.confirmation_mode}
-            onChange={(e) =>
-              setSalon({ ...salon, confirmation_mode: e.target.value as ConfirmationMode })
-            }
-            className="rounded border border-gray-300 px-3 py-2"
-          >
-            <option value="automatic">Automatique</option>
-            <option value="manual">Manuelle</option>
-          </select>
-        </label>
+    <div className="max-w-2xl space-y-6">
+      <div className="border-b border-slate-200/80 pb-4">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          {t('dashboard.settings')}
+        </h1>
+        <p className="text-xs text-slate-500">
+          Coordonnées, horaires d’ouverture et paramètres de réservation
+        </p>
+      </div>
 
-        <h2 className="mt-2 font-medium">Horaires d&apos;ouverture</h2>
-        <table className="text-sm">
-          <tbody>
-            {days.map((day, index) => (
-              <tr key={day.weekday}>
-                <td className="pe-3 py-1">{WEEKDAYS[day.weekday]}</td>
-                <td className="pe-3 py-1">
-                  <label className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={!day.closed}
-                      onChange={(e) =>
-                        setDays((prev) =>
-                          prev.map((d, i) =>
-                            i === index ? { ...d, closed: !e.target.checked } : d,
-                          ),
-                        )
-                      }
-                    />
-                    Ouvert
-                  </label>
-                </td>
-                {!day.closed && (
-                  <>
-                    <td className="pe-2 py-1">
-                      <input
-                        type="time"
-                        value={day.open}
-                        onChange={(e) =>
-                          setDays((prev) =>
-                            prev.map((d, i) => (i === index ? { ...d, open: e.target.value } : d)),
-                          )
-                        }
-                        className="rounded border border-gray-300 px-2 py-1"
-                      />
-                    </td>
-                    <td className="py-1">
-                      <input
-                        type="time"
-                        value={day.close}
-                        onChange={(e) =>
-                          setDays((prev) =>
-                            prev.map((d, i) => (i === index ? { ...d, close: e.target.value } : d)),
-                          )
-                        }
-                        className="rounded border border-gray-300 px-2 py-1"
-                      />
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Nom du salon</span>
+            <input
+              value={salon.name}
+              onChange={(e) => setSalon({ ...salon, name: e.target.value })}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            />
+          </label>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {saved && <p className="text-sm text-green-600">Enregistré.</p>}
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Couleur principale de marque</span>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={salon.primary_color}
+                onChange={(e) => setSalon({ ...salon, primary_color: e.target.value })}
+                className="h-9 w-14 cursor-pointer rounded-lg border border-slate-200 p-0.5"
+              />
+              <span className="font-mono text-xs text-slate-600 uppercase font-semibold">
+                {salon.primary_color}
+              </span>
+            </div>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Adresse</span>
+            <input
+              value={salon.address ?? ''}
+              onChange={(e) => setSalon({ ...salon, address: e.target.value })}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Téléphone</span>
+            <input
+              value={salon.phone ?? ''}
+              onChange={(e) => setSalon({ ...salon, phone: e.target.value })}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Type de salon</span>
+            <select
+              value={salon.salon_type}
+              onChange={(e) => setSalon({ ...salon, salon_type: e.target.value as SalonType })}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            >
+              {(Object.keys(SALON_TYPE_LABEL) as SalonType[]).map((type) => (
+                <option key={type} value={type}>
+                  {SALON_TYPE_LABEL[type]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Délai min. réservation (min)</span>
+            <input
+              type="number"
+              min={0}
+              value={salon.min_booking_notice_minutes}
+              onChange={(e) =>
+                setSalon({ ...salon, min_booking_notice_minutes: Number(e.target.value) })
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Fenêtre d&apos;annulation (heures)</span>
+            <input
+              type="number"
+              min={0}
+              value={salon.cancellation_window_hours}
+              onChange={(e) =>
+                setSalon({ ...salon, cancellation_window_hours: Number(e.target.value) })
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Mode de confirmation</span>
+            <select
+              value={salon.confirmation_mode}
+              onChange={(e) =>
+                setSalon({ ...salon, confirmation_mode: e.target.value as ConfirmationMode })
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+            >
+              <option value="automatic">Automatique</option>
+              <option value="manual">Manuelle</option>
+            </select>
+          </label>
+        </div>
+
+        {/* Opening Hours */}
+        <div className="border-t border-slate-100 pt-4">
+          <h2 className="text-xs font-bold text-slate-900 mb-3">
+            Horaires d&apos;ouverture du salon
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <tbody>
+                {days.map((day, index) => (
+                  <tr key={day.weekday} className="border-b border-slate-100 last:border-none">
+                    <td className="w-28 py-2 font-semibold text-slate-700">
+                      {WEEKDAYS[day.weekday]}
+                    </td>
+                    <td className="w-28 py-2">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={!day.closed}
+                          onChange={(e) =>
+                            setDays((prev) =>
+                              prev.map((d, i) =>
+                                i === index ? { ...d, closed: !e.target.checked } : d,
+                              ),
+                            )
+                          }
+                          className="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                        />
+                        <span
+                          className={
+                            !day.closed ? 'font-semibold text-emerald-700' : 'text-slate-400'
+                          }
+                        >
+                          {!day.closed ? 'Ouvert' : 'Fermé'}
+                        </span>
+                      </label>
+                    </td>
+                    {!day.closed ? (
+                      <td className="py-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="time"
+                            value={day.open}
+                            onChange={(e) =>
+                              setDays((prev) =>
+                                prev.map((d, i) =>
+                                  i === index ? { ...d, open: e.target.value } : d,
+                                ),
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                          />
+                          <span className="text-slate-400">à</span>
+                          <input
+                            type="time"
+                            value={day.close}
+                            onChange={(e) =>
+                              setDays((prev) =>
+                                prev.map((d, i) =>
+                                  i === index ? { ...d, close: e.target.value } : d,
+                                ),
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                          />
+                        </div>
+                      </td>
+                    ) : (
+                      <td className="py-2 text-slate-400 italic">Fermé toute la journée</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+            {error}
+          </div>
+        )}
+        {saved && (
+          <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 font-semibold">
+            <CheckIcon className="h-4 w-4" />
+            <span>Paramètres enregistrés avec succès !</span>
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={saving}
-          className="mt-2 rounded bg-salon-primary px-4 py-2 font-medium text-white disabled:opacity-50"
+          className="inline-flex items-center rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-violet-500/20 hover:bg-violet-700 transition disabled:opacity-50"
         >
-          {t('common.save')}
+          {saving ? 'Enregistrement…' : t('common.save')}
         </button>
       </form>
 
-      <MessageTemplatesEditor salonId={salonId} />
+      <div className="glass-card rounded-2xl p-6 shadow-xs">
+        <MessageTemplatesEditor salonId={salonId} />
+      </div>
     </div>
   )
 }

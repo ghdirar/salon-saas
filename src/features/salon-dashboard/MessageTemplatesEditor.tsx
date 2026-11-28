@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 
+import { CheckIcon, MessageSquareIcon } from '../../components/Icons'
 import {
+  defaultTemplateFor,
   listMessageTemplates,
   upsertMessageTemplate,
-  defaultTemplateFor,
   type MessageEvent,
 } from './messageTemplatesApi'
 
@@ -11,8 +12,8 @@ const EVENTS: MessageEvent[] = ['reminder', 'confirmation']
 const LANGUAGES = ['fr', 'ar']
 
 const EVENT_LABEL: Record<MessageEvent, string> = {
-  reminder: 'Rappel',
-  confirmation: 'Confirmation',
+  reminder: 'Rappel de rendez-vous',
+  confirmation: 'Confirmation de rendez-vous',
 }
 
 export function MessageTemplatesEditor({ salonId }: { salonId: string }) {
@@ -43,36 +44,76 @@ export function MessageTemplatesEditor({ salonId }: { salonId: string }) {
   }
 
   return (
-    <div className="mt-8 max-w-xl">
-      <h2 className="mb-2 font-medium">Modèles de messages WhatsApp</h2>
-      <p className="mb-3 text-xs text-gray-500">
-        Variables disponibles : {'{{client_name}}'}, {'{{salon_name}}'}, {'{{date}}'}, {'{{time}}'}
-      </p>
-      {EVENTS.map((event) => (
-        <div key={event} className="mb-4">
-          <h3 className="mb-1 text-sm font-medium">{EVENT_LABEL[event]}</h3>
-          {LANGUAGES.map((language) => (
-            <div key={language} className="mb-2 flex items-start gap-2">
-              <span className="mt-2 w-8 text-xs uppercase text-gray-500">{language}</span>
-              <textarea
-                value={bodies[key(event, language)] ?? ''}
-                onChange={(e) =>
-                  setBodies((prev) => ({ ...prev, [key(event, language)]: e.target.value }))
-                }
-                rows={2}
-                className="flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => void save(event, language)}
-                className="mt-1 rounded border border-gray-300 px-2 py-1 text-xs"
-              >
-                {saved === key(event, language) ? 'Enregistré ✓' : 'Enregistrer'}
-              </button>
-            </div>
-          ))}
-        </div>
-      ))}
+    <div className="space-y-4">
+      <div className="border-b border-slate-100 pb-2">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <MessageSquareIcon className="h-4 w-4 text-emerald-600" />
+          <span>Modèles de messages WhatsApp</span>
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Variables dynamiques disponibles :{' '}
+          <code className="bg-slate-100 px-1 py-0.5 rounded text-[11px] text-violet-700">
+            {'{{client_name}}'}
+          </code>
+          ,{' '}
+          <code className="bg-slate-100 px-1 py-0.5 rounded text-[11px] text-violet-700">
+            {'{{salon_name}}'}
+          </code>
+          ,{' '}
+          <code className="bg-slate-100 px-1 py-0.5 rounded text-[11px] text-violet-700">
+            {'{{date}}'}
+          </code>
+          ,{' '}
+          <code className="bg-slate-100 px-1 py-0.5 rounded text-[11px] text-violet-700">
+            {'{{time}}'}
+          </code>
+        </p>
+      </div>
+
+      <div className="space-y-6">
+        {EVENTS.map((event) => (
+          <div key={event} className="space-y-3">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              {EVENT_LABEL[event]}
+            </h3>
+            {LANGUAGES.map((language) => {
+              const k = key(event, language)
+              const isSaved = saved === k
+              return (
+                <div
+                  key={language}
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-700 uppercase">
+                      Langue : {language === 'fr' ? '🇫🇷 Français' : '🇩🇿 العربية'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void save(event, language)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        isSaved
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
+                      }`}
+                    >
+                      {isSaved ? <CheckIcon className="h-3.5 w-3.5" /> : null}
+                      <span>{isSaved ? 'Enregistré !' : 'Enregistrer'}</span>
+                    </button>
+                  </div>
+                  <textarea
+                    value={bodies[k] ?? ''}
+                    dir={language === 'ar' ? 'rtl' : 'ltr'}
+                    onChange={(e) => setBodies((prev) => ({ ...prev, [k]: e.target.value }))}
+                    rows={3}
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+                  />
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

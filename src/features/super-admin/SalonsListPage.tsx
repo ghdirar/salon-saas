@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { PlusIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
 import { assignSalonOwner, listSalons, setSalonStatus, type Salon } from './superAdminApi'
 
@@ -49,78 +50,119 @@ export function SalonsListPage() {
     }
   }
 
-  if (loading) return <p className="p-4 text-gray-500">{t('common.loading')}</p>
-  if (error) return <p className="p-4 text-red-600">{error}</p>
+  if (loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-violet-600 border-t-transparent" />
+          <p className="text-sm text-slate-500">{t('common.loading')}</p>
+        </div>
+      </div>
+    )
+  }
+  if (error) return <p className="p-4 text-rose-600 text-sm">{error}</p>
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('admin.salons')}</h1>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{t('admin.salons')}</h1>
+          <p className="text-xs text-slate-500">Supervision globale et abonnements des salons</p>
+        </div>
         <Link
           to="/admin/new"
           data-testid="new-salon-link"
-          className="rounded bg-salon-primary px-3 py-2 text-sm text-white"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20 hover:bg-violet-700 transition"
         >
-          {t('admin.newSalon')}
+          <PlusIcon className="h-4 w-4" />
+          <span>{t('admin.newSalon')}</span>
         </Link>
       </div>
-      {assignError && <p className="mb-2 text-sm text-red-600">{assignError}</p>}
-      <table className="w-full border-collapse text-sm" data-testid="salons-table">
-        <thead>
-          <tr className="border-b text-start">
-            <th className="p-2 text-start">Nom</th>
-            <th className="p-2 text-start">Slug</th>
-            <th className="p-2 text-start">Statut</th>
-            <th className="p-2 text-start">{t('admin.paidUntil')}</th>
-            <th className="p-2 text-start">Propriétaire</th>
-            <th className="p-2 text-start"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {salons.map((salon) => (
-            <tr key={salon.id} className="border-b" data-testid={`salon-row-${salon.slug}`}>
-              <td className="p-2">{salon.name}</td>
-              <td className="p-2">
-                <code>{salon.slug}</code>
-              </td>
-              <td className="p-2">{salon.status}</td>
-              <td className="p-2">{salon.subscription_paid_until ?? '—'}</td>
-              <td className="p-2">
-                <form
-                  onSubmit={(e) => void handleAssignOwner(e, salon)}
-                  className="flex items-center gap-1"
-                >
-                  <input
-                    type="email"
-                    placeholder="email du propriétaire"
-                    value={ownerEmailDrafts[salon.id] ?? ''}
-                    onChange={(e) =>
-                      setOwnerEmailDrafts((prev) => ({ ...prev, [salon.id]: e.target.value }))
-                    }
-                    className="rounded border border-gray-300 px-2 py-1 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    disabled={assigningSalonId === salon.id}
-                    className="rounded border border-gray-300 px-2 py-1 text-xs disabled:opacity-50"
-                  >
-                    Associer
-                  </button>
-                </form>
-              </td>
-              <td className="p-2">
-                <button
-                  type="button"
-                  onClick={() => void toggleStatus(salon)}
-                  className="rounded border border-gray-300 px-2 py-1 text-xs"
-                >
-                  {salon.status === 'active' ? t('admin.suspend') : t('admin.reactivate')}
-                </button>
-              </td>
+
+      {assignError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          {assignError}
+        </div>
+      )}
+
+      <div className="glass-card overflow-hidden rounded-2xl shadow-xs">
+        <table className="w-full border-collapse text-xs" data-testid="salons-table">
+          <thead>
+            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-500">
+              <th className="p-3 text-start font-semibold">Nom</th>
+              <th className="p-3 text-start font-semibold">Slug URL</th>
+              <th className="p-3 text-start font-semibold">Statut</th>
+              <th className="p-3 text-start font-semibold">{t('admin.paidUntil')}</th>
+              <th className="p-3 text-start font-semibold">Propriétaire</th>
+              <th className="p-3 text-end font-semibold">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {salons.map((salon) => (
+              <tr
+                key={salon.id}
+                className="hover:bg-violet-50/30 transition"
+                data-testid={`salon-row-${salon.slug}`}
+              >
+                <td className="p-3 font-semibold text-slate-900">{salon.name}</td>
+                <td className="p-3">
+                  <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+                    /s/{salon.slug}
+                  </code>
+                </td>
+                <td className="p-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      salon.status === 'active'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-rose-100 text-rose-800'
+                    }`}
+                  >
+                    {salon.status}
+                  </span>
+                </td>
+                <td className="p-3 text-slate-600">{salon.subscription_paid_until ?? '—'}</td>
+                <td className="p-3">
+                  <form
+                    onSubmit={(e) => void handleAssignOwner(e, salon)}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      type="email"
+                      placeholder="email du gérant"
+                      value={ownerEmailDrafts[salon.id] ?? ''}
+                      onChange={(e) =>
+                        setOwnerEmailDrafts((prev) => ({ ...prev, [salon.id]: e.target.value }))
+                      }
+                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-800 focus:border-violet-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={assigningSalonId === salon.id}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Associer
+                    </button>
+                  </form>
+                </td>
+                <td className="p-3 text-end">
+                  <button
+                    type="button"
+                    onClick={() => void toggleStatus(salon)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      salon.status === 'active'
+                        ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                        : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {salon.status === 'active' ? t('admin.suspend') : t('admin.reactivate')}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

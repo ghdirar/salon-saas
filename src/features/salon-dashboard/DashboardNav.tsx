@@ -1,15 +1,27 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 
+import {
+  BarChart3Icon,
+  Building2Icon,
+  CalendarIcon,
+  LayersIcon,
+  SettingsIcon,
+  UserIcon,
+  UsersIcon,
+} from '../../components/Icons'
 import { useSalon } from './useSalon'
 
-const TAB_KEY_BY_PATH: Record<string, string> = {
-  '': 'dashboard.agenda',
-  services: 'dashboard.services',
-  team: 'dashboard.team',
-  clients: 'dashboard.clients',
-  stats: 'dashboard.stats',
-  settings: 'dashboard.settings',
+const TAB_CONFIG: Record<
+  string,
+  { labelKey: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  '': { labelKey: 'dashboard.agenda', icon: CalendarIcon },
+  services: { labelKey: 'dashboard.services', icon: LayersIcon },
+  team: { labelKey: 'dashboard.team', icon: UsersIcon },
+  clients: { labelKey: 'dashboard.clients', icon: UserIcon },
+  stats: { labelKey: 'dashboard.stats', icon: BarChart3Icon },
+  settings: { labelKey: 'dashboard.settings', icon: SettingsIcon },
 }
 
 export function DashboardNav() {
@@ -17,38 +29,72 @@ export function DashboardNav() {
   const { membership, memberships, setCurrentSalonId } = useSalon()
 
   return (
-    <div className="mb-4">
-      {memberships.length > 1 && (
-        <select
-          value={membership.salon_id}
-          onChange={(e) => setCurrentSalonId(e.target.value)}
-          className="mb-3 rounded border border-gray-300 px-2 py-1 text-sm"
-        >
-          {memberships.map((m) => (
-            <option key={m.salon_id} value={m.salon_id}>
-              {m.salon_name}
-            </option>
-          ))}
-        </select>
-      )}
-      <nav className="flex gap-4 border-b text-sm">
-        {Object.entries(TAB_KEY_BY_PATH).map(([path, labelKey]) => (
-          <NavLink
-            key={path}
-            to={`/app/${path}`}
-            end={path === ''}
-            data-testid={`nav-${path || 'agenda'}`}
-            className={({ isActive }) =>
-              `border-b-2 px-1 pb-2 ${
-                isActive
-                  ? 'border-salon-primary font-medium text-salon-primary'
-                  : 'border-transparent text-gray-500'
-              }`
-            }
-          >
-            {t(labelKey)}
-          </NavLink>
-        ))}
+    <div className="mb-6">
+      {/* Salon Selector / Title */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+            <Building2Icon className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="text-xs text-slate-400 font-medium uppercase tracking-wider">
+              Salon actif
+            </div>
+            <div className="text-lg font-bold text-slate-900 leading-tight">
+              {membership.salon_name}
+            </div>
+          </div>
+        </div>
+
+        {memberships.length > 1 && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500">Changer :</span>
+            <select
+              value={membership.salon_id}
+              onChange={(e) => setCurrentSalonId(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs focus:border-violet-500"
+            >
+              {memberships.map((m) => (
+                <option key={m.salon_id} value={m.salon_id}>
+                  {m.salon_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Modern navigation tabs */}
+      <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 pb-px text-sm">
+        {Object.entries(TAB_CONFIG).map(([path, config]) => {
+          const Icon = config.icon
+          return (
+            <NavLink
+              key={path}
+              to={`/app/${path}`}
+              end={path === ''}
+              data-testid={`nav-${path || 'agenda'}`}
+              className={({ isActive }) =>
+                `group inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 font-medium whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'border-violet-600 text-violet-700 bg-violet-50/60 rounded-t-lg'
+                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`h-4 w-4 transition ${
+                      isActive ? 'text-violet-600' : 'text-slate-400 group-hover:text-slate-600'
+                    }`}
+                  />
+                  <span>{t(config.labelKey)}</span>
+                </>
+              )}
+            </NavLink>
+          )
+        })}
       </nav>
     </div>
   )

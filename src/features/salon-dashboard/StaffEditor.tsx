@@ -103,138 +103,192 @@ export function StaffEditor({ staff, services }: { staff: Staff; services: Servi
   }
 
   return (
-    <div className="rounded border border-gray-200 bg-white p-4">
-      {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
-
-      <h3 className="mb-2 font-medium">Services autorisés</h3>
-      <div className="mb-4 flex flex-wrap gap-3">
-        {services.map((service) => (
-          <label key={service.id} className="flex items-center gap-1 text-sm">
-            <input
-              type="checkbox"
-              checked={selectedServiceIds.includes(service.id)}
-              onChange={() => toggleService(service.id)}
-            />
-            {service.name}
-          </label>
-        ))}
+    <div className="glass-card rounded-2xl p-6 shadow-xs space-y-6 animate-fade-in-up">
+      <div className="border-b border-slate-100 pb-3">
+        <h3 className="text-base font-bold text-slate-900">Configuration : {staff.display_name}</h3>
+        <p className="text-xs text-slate-500">Services autorisés, horaires et congés</p>
       </div>
 
-      <h3 className="mb-2 font-medium">Horaires hebdomadaires</h3>
-      <table className="mb-4 text-sm">
-        <tbody>
-          {days.map((day, index) => (
-            <tr key={day.weekday}>
-              <td className="pe-3 py-1">{WEEKDAYS[day.weekday]}</td>
-              <td className="pe-3 py-1">
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={!day.closed}
-                    onChange={(e) =>
-                      setDays((prev) =>
-                        prev.map((d, i) => (i === index ? { ...d, closed: !e.target.checked } : d)),
-                      )
-                    }
-                  />
-                  Travaille
-                </label>
-              </td>
-              {!day.closed && (
-                <>
-                  <td className="pe-2 py-1">
-                    <input
-                      type="time"
-                      value={day.start}
-                      onChange={(e) =>
-                        setDays((prev) =>
-                          prev.map((d, i) => (i === index ? { ...d, start: e.target.value } : d)),
-                        )
-                      }
-                      className="rounded border border-gray-300 px-2 py-1"
-                    />
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* Services Checklist */}
+      <div>
+        <h4 className="text-xs font-bold text-slate-700 mb-2">Prestations assurées</h4>
+        <div className="flex flex-wrap gap-2">
+          {services.map((service) => {
+            const isChecked = selectedServiceIds.includes(service.id)
+            return (
+              <label
+                key={service.id}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                  isChecked
+                    ? 'border-violet-300 bg-violet-50 text-violet-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() => toggleService(service.id)}
+                  className="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                />
+                <span>{service.name}</span>
+              </label>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Working Hours */}
+      <div>
+        <h4 className="text-xs font-bold text-slate-700 mb-2">Horaires hebdomadaires de travail</h4>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <tbody>
+              {days.map((day, index) => (
+                <tr key={day.weekday} className="border-b border-slate-100 last:border-none">
+                  <td className="w-28 py-2 font-semibold text-slate-700">
+                    {WEEKDAYS[day.weekday]}
                   </td>
-                  <td className="py-1">
-                    <input
-                      type="time"
-                      value={day.end}
-                      onChange={(e) =>
-                        setDays((prev) =>
-                          prev.map((d, i) => (i === index ? { ...d, end: e.target.value } : d)),
-                        )
-                      }
-                      className="rounded border border-gray-300 px-2 py-1"
-                    />
+                  <td className="w-32 py-2">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={!day.closed}
+                        onChange={(e) =>
+                          setDays((prev) =>
+                            prev.map((d, i) =>
+                              i === index ? { ...d, closed: !e.target.checked } : d,
+                            ),
+                          )
+                        }
+                        className="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                      />
+                      <span
+                        className={
+                          !day.closed ? 'font-semibold text-emerald-700' : 'text-slate-400'
+                        }
+                      >
+                        {!day.closed ? 'Travaille' : 'Repos'}
+                      </span>
+                    </label>
                   </td>
-                </>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  {!day.closed ? (
+                    <td className="py-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="time"
+                          value={day.start}
+                          onChange={(e) =>
+                            setDays((prev) =>
+                              prev.map((d, i) =>
+                                i === index ? { ...d, start: e.target.value } : d,
+                              ),
+                            )
+                          }
+                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                        />
+                        <span className="text-slate-400">à</span>
+                        <input
+                          type="time"
+                          value={day.end}
+                          onChange={(e) =>
+                            setDays((prev) =>
+                              prev.map((d, i) => (i === index ? { ...d, end: e.target.value } : d)),
+                            )
+                          }
+                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                        />
+                      </div>
+                    </td>
+                  ) : (
+                    <td className="py-2 text-slate-400 italic">Journée non travaillée</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      <button
-        type="button"
-        disabled={saving}
-        onClick={() => void saveAll()}
-        className="mb-6 rounded bg-salon-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-      >
-        Enregistrer services et horaires
-      </button>
-
-      <h3 className="mb-2 font-medium">Congés</h3>
-      <ul className="mb-3 text-sm">
-        {timeOff.map((off) => (
-          <li key={off.id} className="flex items-center justify-between border-b py-1">
-            <span>
-              {new Date(off.start_at).toLocaleString('fr-FR')} →{' '}
-              {new Date(off.end_at).toLocaleString('fr-FR')} {off.reason && `(${off.reason})`}
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleRemoveTimeOff(off.id)}
-              className="text-xs text-red-600"
-            >
-              Supprimer
-            </button>
-          </li>
-        ))}
-        {timeOff.length === 0 && <li className="text-gray-500">Aucun congé enregistré.</li>}
-      </ul>
-
-      <form onSubmit={handleAddTimeOff} className="flex flex-wrap items-end gap-2 text-sm">
-        <label className="flex flex-col gap-1">
-          Début
-          <input
-            type="datetime-local"
-            required
-            value={timeOffStart}
-            onChange={(e) => setTimeOffStart(e.target.value)}
-            className="rounded border border-gray-300 px-2 py-1"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          Fin
-          <input
-            type="datetime-local"
-            required
-            value={timeOffEnd}
-            onChange={(e) => setTimeOffEnd(e.target.value)}
-            className="rounded border border-gray-300 px-2 py-1"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          Motif
-          <input
-            value={timeOffReason}
-            onChange={(e) => setTimeOffReason(e.target.value)}
-            className="rounded border border-gray-300 px-2 py-1"
-          />
-        </label>
-        <button type="submit" className="rounded border border-gray-300 px-3 py-1.5">
-          Ajouter
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void saveAll()}
+          className="mt-3 inline-flex items-center rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-violet-700 transition disabled:opacity-50"
+        >
+          {saving ? 'Enregistrement…' : 'Enregistrer services et horaires'}
         </button>
-      </form>
+      </div>
+
+      {/* Time off */}
+      <div className="border-t border-slate-100 pt-4">
+        <h4 className="text-xs font-bold text-slate-700 mb-2">Congés et absences programmées</h4>
+        <ul className="mb-3 space-y-1.5 text-xs">
+          {timeOff.map((off) => (
+            <li
+              key={off.id}
+              className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 p-2 text-slate-700"
+            >
+              <span>
+                {new Date(off.start_at).toLocaleString('fr-FR')} →{' '}
+                {new Date(off.end_at).toLocaleString('fr-FR')} {off.reason && `(${off.reason})`}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleRemoveTimeOff(off.id)}
+                className="text-xs font-semibold text-rose-600 hover:underline"
+              >
+                Supprimer
+              </button>
+            </li>
+          ))}
+          {timeOff.length === 0 && (
+            <li className="text-slate-400 text-xs py-2">Aucun congé enregistré.</li>
+          )}
+        </ul>
+
+        <form onSubmit={handleAddTimeOff} className="flex flex-wrap items-end gap-2 text-xs">
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold text-slate-700">Début</span>
+            <input
+              type="datetime-local"
+              required
+              value={timeOffStart}
+              onChange={(e) => setTimeOffStart(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold text-slate-700">Fin</span>
+            <input
+              type="datetime-local"
+              required
+              value={timeOffEnd}
+              onChange={(e) => setTimeOffEnd(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold text-slate-700">Motif (optionnel)</span>
+            <input
+              placeholder="Ex. Formation, Congé annuel"
+              value={timeOffReason}
+              onChange={(e) => setTimeOffReason(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <button
+            type="submit"
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
+          >
+            Ajouter congé
+          </button>
+        </form>
+      </div>
     </div>
   )
 }

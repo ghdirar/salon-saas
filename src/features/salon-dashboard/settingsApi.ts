@@ -23,6 +23,7 @@ export async function updateSalonSettings(
       | 'min_booking_notice_minutes'
       | 'cancellation_window_hours'
       | 'confirmation_mode'
+      | 'salon_type'
     >
   >,
 ): Promise<Salon> {
