@@ -276,7 +276,12 @@ export function PublicSalonPage() {
                 <ScissorsIcon className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-slate-900 leading-tight">{salon.name}</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg font-bold text-slate-900 leading-tight">{salon.name}</h1>
+                  <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-pink-700">
+                    {isRtl ? 'نساء فقط 🌸' : '100% Femmes 🌸'}
+                  </span>
+                </div>
                 {salon.address && <p className="text-xs text-slate-500 mt-0.5">{salon.address}</p>}
               </div>
             </div>
@@ -288,7 +293,7 @@ export function PublicSalonPage() {
             <div className="grid grid-cols-4 gap-2">
               {[
                 { s: 1, label: isRtl ? 'الخدمة' : 'Service' },
-                { s: 2, label: isRtl ? 'المصفف' : 'Coiffeur' },
+                { s: 2, label: isRtl ? 'المصففة' : 'Coiffeuse' },
                 { s: 3, label: isRtl ? 'الموعد' : 'Créneau' },
                 { s: 4, label: isRtl ? 'التأكيد' : 'Infos' },
               ].map((item) => {
@@ -387,8 +392,8 @@ export function PublicSalonPage() {
                 <h2 className="text-base font-bold text-slate-900">{t('booking.step2Title')}</h2>
                 <p className="text-xs text-slate-500">
                   {isRtl
-                    ? 'اختر حلاقك المفضل أو أول متاح'
-                    : 'Choisissez votre praticien habituel ou le premier disponible'}
+                    ? 'اختاري مصففتكِ المفضلة أو أول متاحة'
+                    : 'Choisissez votre coiffeuse ou esthéticienne habituelle'}
                 </p>
               </div>
 

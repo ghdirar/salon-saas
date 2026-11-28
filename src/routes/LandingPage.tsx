@@ -11,7 +11,6 @@ import {
   MessageSquareIcon,
   ScissorsIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   StarIcon,
   UsersIcon,
   ZapIcon,
@@ -73,8 +72,8 @@ export function LandingPage() {
               </span>
               <span>
                 {isRtl
-                  ? 'منصة الحجز وإدارة الصالونات المتطورة'
-                  : 'Plateforme moderne pour salons de coiffure & barbiers'}
+                  ? 'منصة راقية مخصصة حصرياً لصالونات التجميل وتصفيف الشعر النسائية 🌸'
+                  : 'Plateforme d’exception pour salons de coiffure & beauté 100% Femmes 🌸'}
               </span>
             </div>
 
@@ -93,26 +92,19 @@ export function LandingPage() {
 
             <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
               {isRtl
-                ? 'تطبيق سحابي ذكي متعدد الصالونات. صفحة حجز مخصصة لكل صالون، تأكيد فوري عبر واتساب، جدول مواعيد مرن بدون ازدواجية، وإحصائيات مباشرة.'
-                : 'Application de gestion tout-en-un. Chaque salon dispose de sa page publique de réservation personnalisée (/s/votre-salon), de rappels WhatsApp en un clic et d’un planning coiffeurs synchronisé sans doublons.'}
+                ? 'تطبيق سحابي ذكي مخصص لصالونات النساء. صفحة حجز راقية لكل صالون، خصوصية تامة للزبونات، تأكيد فوري عبر واتساب، وجدول مواعيد منسق لطاقم المصففات بدون أي تضارب.'
+                : 'Application de gestion tout-en-un réservée aux salons de coiffure et instituts de beauté féminins. Préservez l’intimité de vos clientes avec une page publique élégante (/s/votre-salon), des rappels WhatsApp et un planning coiffeuses sans doublons.'}
             </p>
 
             {/* CTA action buttons */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <a
-                href="/s/salon-elegance"
+                href="/login"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-violet-500/30 transition hover:from-violet-700 hover:to-indigo-700 hover:shadow-violet-500/40"
               >
-                <SparklesIcon className="h-5 w-5" />
-                <span>{isRtl ? 'تجربة حجز صالون تجريبي' : 'Tester la réservation client'}</span>
+                <ZapIcon className="h-5 w-5 text-amber-300" />
+                <span>{isRtl ? 'دخول لوحة تحكم الصالون' : 'Accéder à l’espace salon'}</span>
                 <ArrowRightIcon className="h-4 w-4" />
-              </a>
-
-              <a
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-medium text-slate-800 shadow-sm transition hover:bg-slate-50 hover:text-violet-700"
-              >
-                <span>{isRtl ? 'لوحة تحكم الصالون' : 'Accéder au Dashboard'}</span>
               </a>
             </div>
 
@@ -179,7 +171,7 @@ export function LandingPage() {
                   <div className="h-3 w-3 rounded-full bg-amber-400" />
                   <div className="h-3 w-3 rounded-full bg-emerald-400" />
                   <span className="ms-2 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-500">
-                    /s/salon-elegance
+                    /s/votre-salon
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
@@ -239,7 +231,7 @@ export function LandingPage() {
                       </span>
                     </div>
                     <div className="mt-2 text-sm font-bold text-slate-900">
-                      Coupe Signature & Soin Barbe
+                      Brushing & Soin Capillaire Kératine
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                       <ClockIcon className="h-3.5 w-3.5" />
@@ -312,8 +304,8 @@ export function LandingPage() {
                       <div className="flex items-center gap-2.5">
                         <span className="font-bold text-slate-900">14:00</span>
                         <div>
-                          <div className="font-semibold text-slate-900">Karim M.</div>
-                          <div className="text-slate-500">Coupe Dégradé + Barbe · 45 min</div>
+                          <div className="font-semibold text-slate-900">Nadia L.</div>
+                          <div className="text-slate-500">Coupe & Brushing · 45 min</div>
                         </div>
                       </div>
                       <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-800">
@@ -325,8 +317,8 @@ export function LandingPage() {
                       <div className="flex items-center gap-2.5">
                         <span className="font-bold text-slate-900">16:30</span>
                         <div>
-                          <div className="font-semibold text-slate-900">Yacine B.</div>
-                          <div className="text-slate-500">Soin Visage · 30 min</div>
+                          <div className="font-semibold text-slate-900">Sarah B.</div>
+                          <div className="text-slate-500">Soin Visage & Éclat · 30 min</div>
                         </div>
                       </div>
                       <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
@@ -380,7 +372,7 @@ export function LandingPage() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>Soin Barbe Premium</span>
+                        <span>Coloration & Mèches</span>
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-24 rounded-full bg-slate-200 overflow-hidden">
                             <div
@@ -404,18 +396,18 @@ export function LandingPage() {
       <section className="relative border-t border-slate-200/80 bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <span className="rounded-full bg-violet-100 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-violet-700">
-              {isRtl ? 'المميزات الرئيسية' : 'Tout pour piloter votre salon'}
+            <span className="rounded-full bg-pink-100 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-pink-700">
+              {isRtl ? 'صالون مخصص للنساء 🌸' : 'Espace 100% Femmes 🌸'}
             </span>
             <div className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
               {isRtl
-                ? 'مصمم خصيصاً لاحتياجات صالونات الحلاقة والتجميل'
-                : 'Conçu pour votre métier au quotidien'}
+                ? 'مصمم خصيصاً لاحتياجات صالونات التجميل وتصفيف الشعر النسائية'
+                : 'Conçu pour sublimer vos clientes et vos équipes'}
             </div>
             <p className="mt-3 text-base text-slate-600">
               {isRtl
-                ? 'حل شامل يجمع بين سهولة الحجز للزبائن وقوة الإدارة لأصحاب الصالونات وطاقم العمل.'
-                : 'Une expérience fluide pour vos clients et des outils puissants pour vos équipes.'}
+                ? 'حل متكامل يضمن الراحة والخصوصية لزبوناتك والاحترافية لإدارة الصالون والمصففات.'
+                : 'Une expérience haut de gamme pensée pour l’intimité de vos clientes et l’organisation de vos coiffeuses.'}
             </p>
           </div>
 
@@ -426,12 +418,12 @@ export function LandingPage() {
                 <CalendarIcon className="h-6 w-6" />
               </div>
               <div className="mt-4 text-lg font-bold text-slate-900">
-                {isRtl ? 'أجندة ذكية متعددة الحلاقين' : 'Agenda Visuel & Multi-coiffeurs'}
+                {isRtl ? 'أجندة ذكية متعددة المصففات' : 'Agenda Visuel & Multi-coiffeuses'}
               </div>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {isRtl
-                  ? 'رؤية يومية وأسبوعية واضحة لكل عضو في الفريق، مع تحكم فوري في تغيير المواعيد والحالات.'
-                  : 'Vue jour et semaine avec gestion des disponibilités de chaque collaborateur en direct.'}
+                  ? 'رؤية يومية وأسبوعية واضحة لكل مصففة وأخصائية، مع حجز سريع وتنظيم سلس للمواعيد.'
+                  : 'Vue jour et semaine avec gestion des disponibilités de chaque collaboratrice en direct.'}
               </p>
             </div>
 
@@ -471,12 +463,12 @@ export function LandingPage() {
                 <UsersIcon className="h-6 w-6" />
               </div>
               <div className="mt-4 text-lg font-bold text-slate-900">
-                {isRtl ? 'سجل الزبائن وملاحظاتهم' : 'Fichier Clients & Historique'}
+                {isRtl ? 'سجل الزبونات والوصفات' : 'Fichier Clientes & Soins'}
               </div>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {isRtl
-                  ? 'تتبع تاريخ الزيارات والخدمات المفضلة وملاحظات الصبغة أو القصات لكل زبون.'
-                  : 'Suivez les préférences, notes techniques et historiques de passages de vos clients fidèles.'}
+                  ? 'تتبع تاريخ الزيارات والصبغات والقصات المفضلة وملاحظات العناية بكل زبونة.'
+                  : 'Suivez les formules de coloration, soins capillaires et historiques de passages de vos clientes.'}
               </p>
             </div>
 
@@ -501,47 +493,41 @@ export function LandingPage() {
                 <ShieldCheckIcon className="h-6 w-6" />
               </div>
               <div className="mt-4 text-lg font-bold text-slate-900">
-                {isRtl ? 'متعدد الفروع وأمان متقدم' : 'Multi-salons & Rôles sécurisés'}
+                {isRtl ? 'خصوصية تامة وراحة للزبونات' : '100% Femmes & Intimité Garantie'}
               </div>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {isRtl
-                  ? 'إدارة عدة صالونات من حساب واحد بسهولة مع صلاحيات منفصلة للمالك والإدارة والموظفين.'
-                  : 'Basculez entre plusieurs établissements en 1 clic avec gestion fine des accès et sécurité RLS.'}
+                  ? 'بيئة مريحة تحفظ خصوصية وسرية الزبونات وتلبي المعايير المتميزة لصالونات التجميل النسائية.'
+                  : 'Cadre chaleureux et confidentiel, préservant l’intimité et le bien-être de chaque cliente.'}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quick Launch Direct Demo Bar */}
+      {/* Quick Launch Pro Access Bar */}
       <section className="bg-gradient-to-r from-violet-900 via-purple-900 to-indigo-950 py-12 text-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 md:flex-row md:text-start">
           <div>
             <div className="text-2xl font-bold tracking-tight">
-              {isRtl ? 'جاهز لتجربة النظام مباشرة؟' : 'Prêt à tester la solution dès aujourd’hui ?'}
+              {isRtl
+                ? 'جاهز لإدارة صالونك باحترافية؟'
+                : 'Prêt à digitaliser votre salon dès aujourd’hui ?'}
             </div>
             <p className="mt-1 text-sm text-violet-200">
               {isRtl
-                ? 'استكشف صفحة الحجز لصالون تجريبي أو سجل دخولك إلى لوحة الإدارة.'
-                : 'Consultez la page publique de démonstration ou connectez-vous à l’espace salon.'}
+                ? 'سجل دخولك الآن واستمتع بإدارة المواعيد، الطاقم والزبونات بكل سهولة.'
+                : 'Connectez-vous pour piloter vos rendez-vous, votre équipe et fidéliser vos clientes.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href="/s/salon-elegance"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-md transition hover:bg-violet-50"
-            >
-              <ScissorsIcon className="h-4 w-4 text-violet-600" />
-              <span>
-                {isRtl ? 'فتح صالون تجريبي (/s/salon-elegance)' : 'Démo client (/s/salon-elegance)'}
-              </span>
-            </a>
-            <a
               href="/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-violet-400/40 bg-violet-800/60 px-5 py-3 text-sm font-semibold text-white shadow-md backdrop-blur-xs transition hover:bg-violet-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-violet-50"
             >
-              <ZapIcon className="h-4 w-4 text-amber-300" />
-              <span>{isRtl ? 'دخول المشرف' : 'Connexion Pro'}</span>
+              <ZapIcon className="h-4 w-4 text-violet-600" />
+              <span>{isRtl ? 'تسجيل الدخول' : 'Connexion Espace Salon'}</span>
+              <ArrowRightIcon className="h-4 w-4" />
             </a>
           </div>
         </div>

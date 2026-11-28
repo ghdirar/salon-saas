@@ -243,7 +243,7 @@ export function AgendaPage() {
           <div className="mb-3 text-sm font-bold text-slate-900">Ajouter un rendez-vous manuel</div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              <span>Coiffeur</span>
+              <span>Coiffeuse</span>
               <select
                 required
                 data-testid="new-appointment-staff"

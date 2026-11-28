@@ -10,9 +10,9 @@
     "language": "Langue"
   },
   "booking": {
-    "step1Title": "Choisissez un service",
-    "step2Title": "Choisissez un coiffeur",
-    "anyStaff": "Peu importe",
+    "step1Title": "Choisissez une prestation",
+    "step2Title": "Choisissez votre coiffeuse",
+    "anyStaff": "Peu importe (première disponible)",
     "step3Title": "Choisissez un créneau",
     "step4Title": "Vos coordonnées",
     "name": "Nom",

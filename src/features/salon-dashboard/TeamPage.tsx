@@ -124,7 +124,7 @@ export function TeamPage() {
       >
         <input
           required
-          placeholder="Nom du nouveau coiffeur…"
+          placeholder="Nom de la nouvelle coiffeuse / esthéticienne…"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           className="flex-1 rounded-xl border-none bg-transparent px-3 py-1.5 text-xs text-slate-900 focus:outline-none"

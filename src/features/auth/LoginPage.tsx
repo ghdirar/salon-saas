@@ -46,12 +46,6 @@ export function LoginPage() {
     if (signInError) setError(signInError)
   }
 
-  function fillDemo(demoEmail: string, demoPass: string) {
-    setEmail(demoEmail)
-    setPassword(demoPass)
-    setError(null)
-  }
-
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-x-hidden bg-slate-900 selection:bg-violet-500 selection:text-white sm:p-6 lg:p-10">
       {/* Dynamic Animated Ambient Background Orbs */}
@@ -93,10 +87,10 @@ export function LoginPage() {
 
           {/* Middle Animated Showcase Visual */}
           <div className="relative z-10 my-8 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-800/40 px-3 py-1 text-xs text-violet-200 backdrop-blur-xs">
-              <SparklesIcon className="h-3.5 w-3.5 text-amber-300" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-pink-400/30 bg-pink-900/40 px-3 py-1 text-xs text-pink-200 backdrop-blur-xs">
+              <SparklesIcon className="h-3.5 w-3.5 text-pink-300" />
               <span>
-                {isRtl ? 'تجربة إدارة صالون الجيل القادم' : 'Gestion de salon nouvelle génération'}
+                {isRtl ? 'صالون مخصص حصرياً للنساء 🌸' : 'Espace 100% Réservé aux Femmes 🌸'}
               </span>
             </div>
 
@@ -128,9 +122,11 @@ export function LoginPage() {
                   Confirmé
                 </span>
               </div>
-              <div className="mt-2 text-sm font-bold text-white">Coupe Dégradé & Taille Barbe</div>
+              <div className="mt-2 text-sm font-bold text-white">
+                Brushing Glamour & Soin Kératine
+              </div>
               <div className="mt-1 flex items-center justify-between text-xs text-slate-300">
-                <span>Client : Yacine M.</span>
+                <span>Cliente : Amira K.</span>
                 <span className="flex items-center gap-1 text-emerald-300 font-semibold text-[11px]">
                   <MessageSquareIcon className="h-3 w-3" /> WhatsApp envoyé
                 </span>
@@ -281,34 +277,6 @@ export function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Credentials Pill Bar */}
-          <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
-            <div className="text-[11px] font-bold text-slate-500 mb-2 flex items-center justify-between">
-              <span>
-                {isRtl ? 'حسابات التجربة السريعة :' : 'Comptes de test (clic pour remplir) :'}
-              </span>
-              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
-                DÉMO
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('owner@salon-elegance.test', 'Test1234!')}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 transition"
-              >
-                💇‍♂️ Salon Élégance
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('superadmin@salon-saas.test', 'Test1234!')}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 transition"
-              >
-                ⚡ Super Admin
-              </button>
-            </div>
-          </div>
 
           {/* Security Footer Notice */}
           <div className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
