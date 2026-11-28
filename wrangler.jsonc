@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "salon-coiffeuses",
+  "name": "salon-saas",
   "compatibility_date": "2026-11-27",
   "observability": {
     "enabled": true,
