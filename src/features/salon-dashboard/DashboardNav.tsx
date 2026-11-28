@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 
@@ -10,6 +11,7 @@ import {
   UserIcon,
   UsersIcon,
 } from '../../components/Icons'
+import { supabase } from '../../lib/supabaseClient'
 import { useSalon } from './useSalon'
 
 const TAB_CONFIG: Record<
@@ -27,15 +29,34 @@ const TAB_CONFIG: Record<
 export function DashboardNav() {
   const { t } = useTranslation()
   const { membership, memberships, setCurrentSalonId } = useSalon()
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLogoUrl(null)
+    supabase
+      .from('salons')
+      .select('logo_url')
+      .eq('id', membership.salon_id)
+      .single()
+      .then(({ data }) => setLogoUrl(data?.logo_url ?? null))
+  }, [membership.salon_id])
 
   return (
     <div className="mb-6">
       {/* Salon Selector / Title */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
-            <Building2Icon className="h-4 w-4" />
-          </div>
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt=""
+              className="h-8 w-8 rounded-lg object-cover ring-1 ring-slate-200"
+            />
+          ) : (
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+              <Building2Icon className="h-4 w-4" />
+            </div>
+          )}
           <div>
             <div className="text-xs text-slate-400 font-medium uppercase tracking-wider">
               Salon actif

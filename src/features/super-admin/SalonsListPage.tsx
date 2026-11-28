@@ -104,7 +104,20 @@ export function SalonsListPage() {
                 className="hover:bg-violet-50/30 transition"
                 data-testid={`salon-row-${salon.slug}`}
               >
-                <td className="p-3 font-semibold text-slate-900">{salon.name}</td>
+                <td className="p-3 font-semibold text-slate-900">
+                  <div className="flex items-center gap-2">
+                    {salon.logo_url ? (
+                      <img
+                        src={salon.logo_url}
+                        alt=""
+                        className="h-7 w-7 rounded-lg object-cover ring-1 ring-slate-200"
+                      />
+                    ) : (
+                      <div className="h-7 w-7 rounded-lg bg-slate-100" />
+                    )}
+                    <span>{salon.name}</span>
+                  </div>
+                </td>
                 <td className="p-3">
                   <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
                     /s/{salon.slug}

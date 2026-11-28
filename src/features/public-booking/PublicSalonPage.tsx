@@ -269,12 +269,20 @@ export function PublicSalonPage() {
         <div className="glass-card mb-6 rounded-3xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md"
-                style={{ backgroundColor: primaryColor }}
-              >
-                <ScissorsIcon className="h-5 w-5" />
-              </div>
+              {salon.logo_url ? (
+                <img
+                  src={salon.logo_url}
+                  alt={salon.name}
+                  className="h-11 w-11 rounded-2xl object-cover shadow-md"
+                />
+              ) : (
+                <div
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <ScissorsIcon className="h-5 w-5" />
+                </div>
+              )}
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-lg font-bold text-slate-900 leading-tight">{salon.name}</h1>

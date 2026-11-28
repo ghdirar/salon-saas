@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { getErrorMessage } from '../../lib/errors'
+import { uploadSalonLogo } from '../../lib/logoUpload'
 import { createSalon, type SalonType } from './superAdminApi'
 
 const SALON_TYPES: SalonType[] = ['femmes']
@@ -23,15 +24,25 @@ export function NewSalonPage() {
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
   const [salonType, setSalonType] = useState<SalonType>('femmes')
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  function handleLogoChange(file: File | null) {
+    setLogoFile(file)
+    setLogoPreview(file ? URL.createObjectURL(file) : null)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
     try {
-      await createSalon({ slug, name, salonType })
+      const salon = await createSalon({ slug, name, salonType })
+      if (logoFile) {
+        await uploadSalonLogo(salon.id, logoFile)
+      }
       navigate('/admin')
     } catch (err) {
       setError(getErrorMessage(err))
@@ -95,6 +106,26 @@ export function NewSalonPage() {
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+          <span>Logo du salon (optionnel)</span>
+          <div className="flex items-center gap-3">
+            {logoPreview && (
+              <img
+                src={logoPreview}
+                alt="Aperçu du logo"
+                className="h-12 w-12 rounded-lg object-cover ring-1 ring-slate-200"
+              />
+            )}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              data-testid="new-salon-logo"
+              onChange={(e) => handleLogoChange(e.target.files?.[0] ?? null)}
+              className="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-violet-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-violet-700 hover:file:bg-violet-100"
+            />
+          </div>
         </label>
 
         <p className="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100">

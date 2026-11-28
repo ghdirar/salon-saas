@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CheckIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
+import { uploadSalonLogo } from '../../lib/logoUpload'
 import type { Database } from '../../types/database'
 import { MessageTemplatesEditor } from './MessageTemplatesEditor'
 import {
@@ -58,6 +59,21 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [logoUploading, setLogoUploading] = useState(false)
+
+  async function handleLogoChange(file: File | null) {
+    if (!file || !salon) return
+    setLogoUploading(true)
+    setError(null)
+    try {
+      const logoUrl = await uploadSalonLogo(salonId, file)
+      setSalon({ ...salon, logo_url: logoUrl })
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setLogoUploading(false)
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -119,6 +135,31 @@ export function SettingsPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-6 shadow-xs space-y-5">
+        <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+          <span>Logo du salon</span>
+          <div className="flex items-center gap-3">
+            {salon.logo_url ? (
+              <img
+                src={salon.logo_url}
+                alt="Logo du salon"
+                className="h-14 w-14 rounded-xl object-cover ring-1 ring-slate-200"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-[10px] text-slate-400">
+                Aucun logo
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={logoUploading}
+              onChange={(e) => void handleLogoChange(e.target.files?.[0] ?? null)}
+              className="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-violet-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-violet-700 hover:file:bg-violet-100 disabled:opacity-50"
+            />
+            {logoUploading && <span className="text-xs text-slate-400">Envoi…</span>}
+          </div>
+        </label>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
             <span>Nom du salon</span>
