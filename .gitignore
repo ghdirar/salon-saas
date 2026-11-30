@@ -47,3 +47,6 @@ backups/
 .wrangler/
 .dev.vars
 
+# Generated user-facing docs (not part of the app)
+/Guide-*.pdf
+
