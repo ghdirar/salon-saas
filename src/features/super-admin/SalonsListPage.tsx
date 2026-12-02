@@ -4,7 +4,13 @@ import { Link } from 'react-router-dom'
 
 import { PlusIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
-import { assignSalonOwner, listSalons, setSalonStatus, type Salon } from './superAdminApi'
+import {
+  assignSalonOwner,
+  deleteSalon,
+  listSalons,
+  setSalonStatus,
+  type Salon,
+} from './superAdminApi'
 
 export function SalonsListPage() {
   const { t } = useTranslation()
@@ -14,6 +20,7 @@ export function SalonsListPage() {
   const [ownerEmailDrafts, setOwnerEmailDrafts] = useState<Record<string, string>>({})
   const [assignError, setAssignError] = useState<string | null>(null)
   const [assigningSalonId, setAssigningSalonId] = useState<string | null>(null)
+  const [deletingSalonId, setDeletingSalonId] = useState<string | null>(null)
 
   async function reload() {
     try {
@@ -32,6 +39,23 @@ export function SalonsListPage() {
   async function toggleStatus(salon: Salon) {
     await setSalonStatus(salon.id, salon.status === 'active' ? 'suspended' : 'active')
     await reload()
+  }
+
+  async function handleDelete(salon: Salon) {
+    const confirmed = window.confirm(
+      `Supprimer définitivement le salon "${salon.name}" ?\n\nCeci supprimera aussi ses services, son équipe, ses clientes et tous ses rendez-vous. Cette action est irréversible.`,
+    )
+    if (!confirmed) return
+    setAssignError(null)
+    setDeletingSalonId(salon.id)
+    try {
+      await deleteSalon(salon.id)
+      await reload()
+    } catch (err) {
+      setAssignError(getErrorMessage(err))
+    } finally {
+      setDeletingSalonId(null)
+    }
   }
 
   async function handleAssignOwner(event: FormEvent<HTMLFormElement>, salon: Salon) {
@@ -159,17 +183,27 @@ export function SalonsListPage() {
                   </form>
                 </td>
                 <td className="p-3 text-end">
-                  <button
-                    type="button"
-                    onClick={() => void toggleStatus(salon)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                      salon.status === 'active'
-                        ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                        : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
-                  >
-                    {salon.status === 'active' ? t('admin.suspend') : t('admin.reactivate')}
-                  </button>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void toggleStatus(salon)}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        salon.status === 'active'
+                          ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                          : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {salon.status === 'active' ? t('admin.suspend') : t('admin.reactivate')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(salon)}
+                      disabled={deletingSalonId === salon.id}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 shadow-2xs hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

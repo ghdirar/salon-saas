@@ -52,3 +52,13 @@ export async function assignSalonOwner(salonId: string, ownerEmail: string): Pro
   })
   if (error) throw error
 }
+
+export async function deleteSalon(salonId: string): Promise<void> {
+  const { data: files } = await supabase.storage.from('salon-logos').list(salonId)
+  if (files && files.length > 0) {
+    await supabase.storage.from('salon-logos').remove(files.map((f) => `${salonId}/${f.name}`))
+  }
+
+  const { error } = await supabase.from('salons').delete().eq('id', salonId)
+  if (error) throw error
+}
