@@ -251,6 +251,17 @@ export function AgendaPage() {
           <div className="inline-flex rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs">
             <button
               type="button"
+              onClick={() => setView('all')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                view === 'all'
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Tous
+            </button>
+            <button
+              type="button"
               onClick={() => setView('day')}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 view === 'day'
@@ -270,17 +281,6 @@ export function AgendaPage() {
               }`}
             >
               Semaine
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('all')}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                view === 'all'
-                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tous
             </button>
           </div>
 
