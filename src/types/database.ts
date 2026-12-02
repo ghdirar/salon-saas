@@ -173,6 +173,52 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          appointment_id: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          salon_id: string
+          type: Database['public']['Enums']['notification_type']
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          salon_id: string
+          type: Database['public']['Enums']['notification_type']
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          salon_id?: string
+          type?: Database['public']['Enums']['notification_type']
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_appointment_id_fkey'
+            columns: ['appointment_id']
+            isOneToOne: false
+            referencedRelation: 'appointments'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_salon_id_fkey'
+            columns: ['salon_id']
+            isOneToOne: false
+            referencedRelation: 'salons'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       salon_closures: {
         Row: {
           end_at: string
@@ -714,6 +760,7 @@ export type Database = {
       confirmation_mode: 'automatic' | 'manual'
       message_channel: 'whatsapp' | 'sms'
       message_event: 'reminder' | 'confirmation'
+      notification_type: 'new_booking' | 'cancelled' | 'rescheduled'
       salon_member_role: 'owner' | 'staff' | 'reception'
       salon_status: 'active' | 'suspended'
       salon_type: 'femmes' | 'hommes' | 'mixte' | 'barbier'
@@ -836,6 +883,7 @@ export const Constants = {
       confirmation_mode: ['automatic', 'manual'],
       message_channel: ['whatsapp', 'sms'],
       message_event: ['reminder', 'confirmation'],
+      notification_type: ['new_booking', 'cancelled', 'rescheduled'],
       salon_member_role: ['owner', 'staff', 'reception'],
       salon_status: ['active', 'suspended'],
       salon_type: ['femmes', 'hommes', 'mixte', 'barbier'],
