@@ -199,3 +199,57 @@ button:focus-visible {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.7);
 }
+
+@keyframes blobDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(24px, -18px, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-16px, 14px, 0) scale(0.96);
+  }
+}
+
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes subtleBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-blob-drift {
+  animation: blobDrift 14s ease-in-out infinite;
+}
+
+.animate-card-in {
+  opacity: 0;
+  animation: cardStaggerIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-subtle-bounce {
+  animation: subtleBounce 2.6s ease-in-out infinite;
+}
+
+.salon-ring-focus:focus-visible,
+.salon-ring-focus:focus {
+  outline: none;
+  border-color: var(--salon-primary, #7c3aed);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--salon-primary, #7c3aed) 22%, transparent);
+}

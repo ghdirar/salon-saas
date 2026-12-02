@@ -7,9 +7,13 @@ import {
   CheckCircle2Icon,
   CheckIcon,
   ChevronLeftIcon,
+  ChevronRightIcon,
   ClockIcon,
   CopyIcon,
+  MapPinIcon,
+  PhoneIcon,
   ScissorsIcon,
+  ShieldCheckIcon,
   SparklesIcon,
   UserIcon,
 } from '../../components/Icons'
@@ -26,14 +30,32 @@ import {
 
 type Step = 1 | 2 | 3 | 4
 
+const WEEKDAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
+const WEEKDAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+
 function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10)
+}
+
+function addDaysIso(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
 }
 
 function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone }).format(
     new Date(iso),
   )
+}
+
+function formatReadableDate(isoDate: string, lang: string): string {
+  const parsed = new Date(`${isoDate}T12:00:00`)
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-DZ' : 'fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(parsed)
 }
 
 export function PublicSalonPage() {
@@ -43,9 +65,11 @@ export function PublicSalonPage() {
 
   const [salon, setSalon] = useState<PublicSalon | null | undefined>(undefined)
   const [step, setStep] = useState<Step>(1)
+  const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [serviceId, setServiceId] = useState<string | null>(null)
   const [staffId, setStaffId] = useState<string | null>(null) // null = "peu importe"
-  const [date, setDate] = useState(todayIsoDate())
+  const [todayWeekday] = useState(() => new Date().getDay())
+  const [date, setDate] = useState(todayIsoDate)
   const [slots, setSlots] = useState<AvailableSlot[]>([])
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null)
@@ -71,6 +95,21 @@ export function PublicSalonPage() {
     [salon, serviceId],
   )
 
+  const categories = useMemo(() => {
+    if (!salon) return []
+    const unique = new Set<string>()
+    for (const s of salon.services) {
+      if (s.category) unique.add(s.category)
+    }
+    return Array.from(unique)
+  }, [salon])
+
+  const filteredServices = useMemo(() => {
+    if (!salon) return []
+    if (selectedCategory === 'all') return salon.services
+    return salon.services.filter((s) => s.category === selectedCategory)
+  }, [salon, selectedCategory])
+
   const selectedStaffMember = useMemo(
     () => salon?.staff.find((s) => s.id === staffId) ?? null,
     [salon, staffId],
@@ -79,6 +118,11 @@ export function PublicSalonPage() {
   const eligibleStaff = useMemo(
     () => salon?.staff.filter((s) => !serviceId || s.service_ids.includes(serviceId)) ?? [],
     [salon, serviceId],
+  )
+
+  const uniqueSlots = useMemo(
+    () => Array.from(new Map(slots.map((s) => [s.slot_start, s])).values()),
+    [slots],
   )
 
   useEffect(() => {
@@ -98,30 +142,40 @@ export function PublicSalonPage() {
 
   if (salon === undefined) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-3 border-violet-600 border-t-transparent" />
-          <p className="text-sm text-slate-500">{t('common.loading')}</p>
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50">
+        <div className="pointer-events-none absolute -top-32 start-1/3 h-80 w-80 rounded-full bg-violet-300/25 blur-3xl animate-pulse-glow" />
+        <div className="pointer-events-none absolute -bottom-32 end-1/3 h-80 w-80 rounded-full bg-pink-300/25 blur-3xl animate-pulse-glow" />
+        <div className="glass-card flex flex-col items-center gap-3 rounded-3xl px-8 py-7 shadow-lg animate-scale-in">
+          <div className="h-10 w-10 animate-spin rounded-full border-3 border-violet-600 border-t-transparent" />
+          <p className="text-sm font-medium text-slate-600">{t('common.loading')}</p>
         </div>
       </div>
     )
   }
+
   if (salon === null) {
     return (
-      <main className="mx-auto max-w-md px-4 py-16 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
-          <ScissorsIcon className="h-6 w-6" />
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4">
+        <div className="glass-card max-w-md rounded-3xl p-8 text-center shadow-xl animate-fade-in-up">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+            <ScissorsIcon className="h-7 w-7" />
+          </div>
+          <p className="text-lg font-bold text-slate-900">{t('booking.notFound')}</p>
+          <a
+            href="/"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+          >
+            {isRtl ? 'العودة إلى الرئيسية' : 'Retour à l’accueil'}
+          </a>
         </div>
-        <p className="text-lg font-semibold text-slate-800">{t('booking.notFound')}</p>
-        <a href="/" className="mt-4 inline-block text-sm text-violet-600 hover:underline">
-          Retour à l'accueil
-        </a>
       </main>
     )
   }
 
   const primaryColor = salon.primary_color || '#7c3aed'
   const style = { '--salon-primary': primaryColor } as React.CSSProperties
+  const todayHours = salon.opening_hours.find((h) => h.weekday === todayWeekday)
+  const isTodayOpen = Boolean(todayHours && !todayHours.is_closed)
 
   async function handleConfirm() {
     if (!slug || !serviceId || !selectedSlot) return
@@ -170,474 +224,1027 @@ export function PublicSalonPage() {
   if (confirmation) {
     const manageUrl = `${window.location.origin}/b/${confirmation.cancelToken}`
     return (
-      <main
-        className="mx-auto max-w-md px-4 py-12 animate-fade-in-up"
+      <div
+        className="relative min-h-screen overflow-hidden bg-slate-50 px-4 py-12 selection:bg-[var(--salon-primary)] selection:text-white"
         style={style}
-        data-testid="booking-confirmed"
       >
-        <div className="glass-card overflow-hidden rounded-3xl p-6 sm:p-8 text-center shadow-xl shadow-slate-200/50">
-          {/* Celebratory Checkmark Icon */}
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 shadow-md shadow-emerald-500/10 animate-scale-in">
-            <CheckCircle2Icon className="h-10 w-10" />
-          </div>
+        <div
+          className="animate-blob-drift pointer-events-none absolute -top-32 start-1/4 -z-0 h-96 w-96 rounded-full blur-[110px] opacity-30"
+          style={{ backgroundColor: primaryColor }}
+        />
+        <div className="animate-float-slow pointer-events-none absolute -bottom-32 end-1/4 -z-0 h-96 w-96 rounded-full bg-emerald-400/20 blur-[110px]" />
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t('booking.confirmedTitle')}
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-600">
-            {confirmation.status === 'confirmed'
-              ? t('booking.confirmedMessage')
-              : t('booking.pendingMessage')}
-          </p>
-
-          {/* Appointment Ticket Recap */}
-          <div className="mt-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-start">
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {salon.name}
+        <main
+          className="relative z-10 mx-auto max-w-lg animate-fade-in-up"
+          data-testid="booking-confirmed"
+        >
+          <div className="glass-card overflow-hidden rounded-3xl shadow-2xl shadow-slate-300/40">
+            {/* Top celebratory banner */}
+            <div className="bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 px-6 py-8 text-center text-white">
+              <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-md ring-1 ring-white/30 animate-subtle-bounce">
+                <CheckCircle2Icon className="h-9 w-9 text-white" />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight">
+                {t('booking.confirmedTitle')}
+              </h1>
+              <p className="mt-1.5 text-sm text-emerald-50">
+                {confirmation.status === 'confirmed'
+                  ? t('booking.confirmedMessage')
+                  : t('booking.pendingMessage')}
+              </p>
             </div>
-            <div className="mt-1 text-base font-bold text-slate-900">{service?.name}</div>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1">
-                <CalendarIcon className="h-3.5 w-3.5 text-violet-600" />
-                {date}
-              </span>
-              {selectedSlot && (
-                <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
-                  <ClockIcon className="h-3.5 w-3.5 text-violet-600" />
-                  {formatTime(selectedSlot.slot_start, salon.timezone)}
-                </span>
-              )}
-              {selectedStaffMember && (
-                <span className="inline-flex items-center gap-1">
-                  <UserIcon className="h-3.5 w-3.5 text-violet-600" />
-                  {selectedStaffMember.display_name}
-                </span>
-              )}
+
+            <div className="p-6 sm:p-8 space-y-5">
+              {/* Appointment Ticket Recap */}
+              <div className="relative rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <div className="flex items-center justify-between border-b border-dashed border-slate-200 pb-3.5">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {salon.name}
+                    </div>
+                    <div className="mt-0.5 text-lg font-bold text-slate-900">{service?.name}</div>
+                  </div>
+                  {service && (
+                    <span
+                      className="rounded-xl px-3 py-1.5 text-sm font-extrabold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                        color: primaryColor,
+                      }}
+                    >
+                      {service.price_da} DA
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-2.5 text-xs text-slate-600 sm:grid-cols-2">
+                  <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                    <CalendarIcon className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
+                    <span className="font-semibold capitalize text-slate-800">
+                      {formatReadableDate(date, i18n.language)}
+                    </span>
+                  </div>
+                  {selectedSlot && (
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                      <ClockIcon className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
+                      <span className="font-bold text-slate-900">
+                        {formatTime(selectedSlot.slot_start, salon.timezone)}
+                        {service ? ` · ${service.duration_minutes} ${t('booking.minutes')}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 sm:col-span-2">
+                    <UserIcon className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
+                    <span className="font-semibold text-slate-800">
+                      {selectedStaffMember
+                        ? selectedStaffMember.display_name
+                        : t('booking.anyStaff')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Manage Booking Link Card */}
+              <div
+                className="rounded-2xl border p-4 text-start"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--salon-primary) 25%, transparent)',
+                  backgroundColor: 'color-mix(in srgb, var(--salon-primary) 6%, white)',
+                }}
+              >
+                <p className="text-xs font-bold text-slate-800">
+                  {t('booking.manageBookingLinkHint')}
+                </p>
+                <Link
+                  to={`/b/${confirmation.cancelToken}`}
+                  data-testid="manage-link"
+                  className="mt-2 block break-all rounded-lg bg-white/80 px-3 py-2 text-xs font-mono underline transition hover:bg-white"
+                  style={{ color: primaryColor }}
+                >
+                  {manageUrl}
+                </Link>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyManageLink(confirmation.cancelToken)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                  >
+                    {copiedLink ? (
+                      <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {copiedLink
+                        ? isRtl
+                          ? 'تم النسخ!'
+                          : 'Lien copié !'
+                        : isRtl
+                          ? 'نسخ الرابط'
+                          : 'Copier le lien'}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-
-          {/* Manage Booking Link Card */}
-          <div className="mt-6 rounded-2xl border border-violet-100 bg-violet-50/60 p-4 text-start">
-            <p className="text-xs font-semibold text-violet-900">
-              {t('booking.manageBookingLinkHint')}
-            </p>
-            <Link
-              to={`/b/${confirmation.cancelToken}`}
-              data-testid="manage-link"
-              className="mt-2 block break-all text-xs font-mono text-violet-700 underline hover:text-violet-900"
-            >
-              {manageUrl}
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => copyManageLink(confirmation.cancelToken)}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-2xs hover:bg-violet-50"
-            >
-              {copiedLink ? (
-                <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <CopyIcon className="h-3.5 w-3.5" />
-              )}
-              <span>{copiedLink ? 'Lien copié !' : 'Copier le lien'}</span>
-            </button>
-          </div>
-        </div>
-      </main>
+        </main>
+      </div>
     )
   }
 
   if (!salon.booking_enabled) {
     return (
-      <main className="mx-auto max-w-md px-4 py-16 text-center" style={style}>
-        <div className="glass-card rounded-3xl p-8 shadow-lg">
+      <div
+        className="relative flex min-h-screen items-center justify-center bg-slate-50 px-4"
+        style={style}
+      >
+        <main className="glass-card max-w-md rounded-3xl p-8 text-center shadow-xl animate-fade-in-up">
+          <div
+            className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-md"
+            style={{ backgroundColor: primaryColor }}
+          >
+            <ScissorsIcon className="h-7 w-7" />
+          </div>
           <h1 className="text-xl font-bold text-slate-900">{salon.name}</h1>
           <p className="mt-3 text-sm text-slate-600">{t('booking.unavailable')}</p>
-        </div>
-      </main>
+        </main>
+      </div>
     )
   }
 
+  const stepsMeta = [
+    { s: 1 as Step, label: isRtl ? 'الخدمة' : 'Prestation' },
+    { s: 2 as Step, label: isRtl ? 'المصففة' : 'Coiffeuse' },
+    { s: 3 as Step, label: isRtl ? 'الموعد' : 'Créneau' },
+    { s: 4 as Step, label: isRtl ? 'التأكيد' : 'Confirmation' },
+  ]
+
+  const progressPercent = ((step - 1) / 3) * 100
+
   return (
     <div
-      className="min-h-screen bg-slate-50 py-8 selection:bg-[var(--salon-primary)] selection:text-white"
+      className="relative min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 selection:bg-[var(--salon-primary)] selection:text-white"
       style={style}
     >
-      <main className="mx-auto max-w-lg px-4">
-        {/* Salon Branding Card Header */}
-        <div className="glass-card mb-6 rounded-3xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+      {/* Dynamic Full-Page Animated Background Orbs */}
+      <div
+        className="animate-blob-drift pointer-events-none fixed -top-40 start-[-60px] -z-0 h-[460px] w-[460px] rounded-full opacity-20 blur-[120px]"
+        style={{ backgroundColor: primaryColor }}
+        aria-hidden="true"
+      />
+      <div
+        className="animate-float-slow pointer-events-none fixed top-1/3 end-[-80px] -z-0 h-[420px] w-[420px] rounded-full bg-pink-400/20 blur-[120px]"
+        aria-hidden="true"
+      />
+      <div
+        className="animate-pulse-glow pointer-events-none fixed -bottom-36 start-1/3 -z-0 h-[380px] w-[380px] rounded-full bg-violet-400/15 blur-[110px]"
+        aria-hidden="true"
+      />
+
+      {/* Sticky Glass Top Bar */}
+      <header className="glass-header sticky top-0 z-30 border-b border-slate-200/70">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            {salon.logo_url ? (
+              <img
+                src={salon.logo_url}
+                alt={salon.name}
+                className="h-8 w-8 rounded-xl object-cover shadow-xs"
+              />
+            ) : (
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-xs"
+                style={{ backgroundColor: primaryColor }}
+              >
+                <ScissorsIcon className="h-4 w-4" />
+              </div>
+            )}
+            <span className="text-sm font-bold tracking-tight text-slate-900">{salon.name}</span>
+            <span className="hidden rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-bold text-pink-700 sm:inline-flex">
+              {isRtl ? 'نساء فقط 🌸' : '100% Femmes 🌸'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {salon.phone && (
+              <a
+                href={`tel:${salon.phone}`}
+                className="hidden items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white sm:inline-flex"
+              >
+                <PhoneIcon className="h-3.5 w-3.5" style={{ color: primaryColor }} />
+                <span>{salon.phone}</span>
+              </a>
+            )}
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </header>
+
+      <main className="relative z-10 mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+        {/* Luxury Salon Hero Banner */}
+        <section className="glass-card relative mb-8 overflow-hidden rounded-3xl p-6 shadow-xl shadow-slate-200/50 sm:p-8 animate-fade-in-up">
+          {/* Decorative tinted banner wave */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-25"
+            style={{
+              background: `linear-gradient(120deg, ${primaryColor}, #ec4899 65%, transparent)`,
+            }}
+            aria-hidden="true"
+          />
+
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
               {salon.logo_url ? (
                 <img
                   src={salon.logo_url}
                   alt={salon.name}
-                  className="h-11 w-11 rounded-2xl object-cover shadow-md"
+                  className="h-16 w-16 rounded-2xl object-cover shadow-lg ring-4 ring-white transition-transform duration-300 hover:scale-105 sm:h-20 sm:w-20"
                 />
               ) : (
                 <div
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md"
-                  style={{ backgroundColor: primaryColor }}
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ring-4 ring-white transition-transform duration-300 hover:scale-105 sm:h-20 sm:w-20"
+                  style={{
+                    background: `linear-gradient(135deg, ${primaryColor}, color-mix(in srgb, ${primaryColor} 75%, #ec4899))`,
+                  }}
                 >
-                  <ScissorsIcon className="h-5 w-5" />
+                  <ScissorsIcon className="h-8 w-8 sm:h-9 sm:w-9" />
                 </div>
               )}
+
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold text-slate-900 leading-tight">{salon.name}</h1>
-                  <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-pink-700">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                    {salon.name}
+                  </h1>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-pink-100/90 px-2.5 py-0.5 text-[11px] font-bold text-pink-700 ring-1 ring-pink-200">
                     {isRtl ? 'نساء فقط 🌸' : '100% Femmes 🌸'}
                   </span>
                 </div>
-                {salon.address && <p className="text-xs text-slate-500 mt-0.5">{salon.address}</p>}
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${
+                      isTodayOpen
+                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isTodayOpen ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                      }`}
+                    />
+                    {isTodayOpen && todayHours?.open_time && todayHours?.close_time
+                      ? isRtl
+                        ? `مفتوح اليوم · ${todayHours.open_time.slice(0, 5)} – ${todayHours.close_time.slice(0, 5)}`
+                        : `Ouvert aujourd’hui · ${todayHours.open_time.slice(0, 5)} – ${todayHours.close_time.slice(0, 5)}`
+                      : isRtl
+                        ? 'مغلق اليوم'
+                        : 'Fermé aujourd’hui'}
+                  </span>
+
+                  {salon.address && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPinIcon className="h-3.5 w-3.5 text-slate-400" />
+                      <span>{salon.address}</span>
+                    </span>
+                  )}
+
+                  {salon.phone && (
+                    <a
+                      href={`tel:${salon.phone}`}
+                      className="inline-flex items-center gap-1 hover:underline"
+                    >
+                      <PhoneIcon className="h-3.5 w-3.5 text-slate-400" />
+                      <span>{salon.phone}</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
-            <LanguageSwitcher />
-          </div>
 
-          {/* Interactive Stepper Indicator */}
-          <div className="mt-5 border-t border-slate-100 pt-4">
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { s: 1, label: isRtl ? 'الخدمة' : 'Service' },
-                { s: 2, label: isRtl ? 'المصففة' : 'Coiffeuse' },
-                { s: 3, label: isRtl ? 'الموعد' : 'Créneau' },
-                { s: 4, label: isRtl ? 'التأكيد' : 'Infos' },
-              ].map((item) => {
-                const isCurrent = step === item.s
-                const isPassed = step > item.s
-                return (
-                  <div key={item.s} className="flex flex-col items-center gap-1 text-center">
-                    <div
-                      className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                        isCurrent
-                          ? 'text-white shadow-sm ring-2 ring-violet-200'
-                          : isPassed
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-slate-100 text-slate-400'
-                      }`}
-                      style={isCurrent ? { backgroundColor: primaryColor } : undefined}
-                    >
-                      {isPassed ? <CheckIcon className="h-3.5 w-3.5" /> : item.s}
-                    </div>
-                    <span
-                      className={`text-[10px] font-medium hidden sm:inline ${
-                        isCurrent ? 'font-bold text-slate-900' : 'text-slate-400'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </div>
-                )
-              })}
+            <div className="hidden text-end sm:block">
+              <div className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs">
+                <SparklesIcon className="h-4 w-4" style={{ color: primaryColor }} />
+                <span>{isRtl ? 'حجز فوري أونلاين' : 'Réservation en ligne 24h/24'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Step Content Container */}
-        <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/50">
-          {/* STEP 1: Services */}
-          {step === 1 && (
-            <section className="animate-fade-in-up">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">{t('booking.step1Title')}</h2>
-                  <p className="text-xs text-slate-500">
-                    {isRtl
-                      ? 'اختر الخدمة المطلوبة للمتابعة'
-                      : 'Sélectionnez la prestation souhaitée'}
-                  </p>
-                </div>
-                <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
-                  {salon.services.length} services
+          {/* Animated Stepper Progress Track */}
+          <div className="relative mt-7 border-t border-slate-200/70 pt-6">
+            <div className="relative mx-auto max-w-2xl">
+              {/* Background Track */}
+              <div
+                className="absolute top-4 start-6 end-6 h-1 rounded-full bg-slate-200/80"
+                aria-hidden="true"
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-500 ease-out"
+                  style={{
+                    width: `${progressPercent}%`,
+                    backgroundColor: primaryColor,
+                  }}
+                />
+              </div>
+
+              <div className="relative grid grid-cols-4 gap-2">
+                {stepsMeta.map((item) => {
+                  const isCurrent = step === item.s
+                  const isPassed = step > item.s
+                  const canJumpBack = isPassed
+                  return (
+                    <button
+                      key={item.s}
+                      type="button"
+                      disabled={!canJumpBack}
+                      onClick={() => {
+                        if (canJumpBack) setStep(item.s)
+                      }}
+                      className={`group flex flex-col items-center gap-1.5 text-center ${
+                        canJumpBack ? 'cursor-pointer' : 'cursor-default'
+                      }`}
+                    >
+                      <div
+                        className={`relative flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
+                          isCurrent
+                            ? 'scale-110 text-white shadow-md'
+                            : isPassed
+                              ? 'bg-emerald-500 text-white shadow-xs group-hover:scale-105'
+                              : 'border border-slate-200 bg-white text-slate-400'
+                        }`}
+                        style={
+                          isCurrent
+                            ? {
+                                backgroundColor: primaryColor,
+                                boxShadow: `0 0 0 4px color-mix(in srgb, ${primaryColor} 22%, transparent)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        {isPassed ? <CheckIcon className="h-4 w-4" /> : item.s}
+                      </div>
+                      <span
+                        className={`text-[11px] transition-colors ${
+                          isCurrent
+                            ? 'font-bold text-slate-900'
+                            : isPassed
+                              ? 'font-semibold text-emerald-700'
+                              : 'font-medium text-slate-400'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Main 2-Column Content Grid */}
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          {/* Left / Main Booking Flow */}
+          <div className="lg:col-span-8">
+            <div className="glass-card rounded-3xl p-5 shadow-xl shadow-slate-200/50 sm:p-7">
+              {/* STEP 1: Services */}
+              {step === 1 && (
+                <section key="step-1" className="animate-fade-in-up">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                        {t('booking.step1Title')}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {isRtl
+                          ? 'اختاري الخدمة المطلوبة للمتابعة'
+                          : 'Sélectionnez la prestation de votre choix'}
+                      </p>
+                    </div>
+                    <span
+                      className="rounded-full px-3 py-1 text-xs font-bold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                        color: primaryColor,
+                      }}
+                    >
+                      {filteredServices.length}{' '}
+                      {isRtl ? 'خدمات' : filteredServices.length > 1 ? 'prestations' : 'prestation'}
+                    </span>
+                  </div>
+
+                  {/* Category Filter Pills */}
+                  {categories.length > 1 && (
+                    <div className="mb-5 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('all')}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          selectedCategory === 'all'
+                            ? 'text-white shadow-sm'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                        style={
+                          selectedCategory === 'all' ? { backgroundColor: primaryColor } : undefined
+                        }
+                      >
+                        {isRtl ? 'الكل' : 'Toutes'}
+                      </button>
+                      {categories.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat)}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                            selectedCategory === cat
+                              ? 'text-white shadow-sm'
+                              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                          style={
+                            selectedCategory === cat ? { backgroundColor: primaryColor } : undefined
+                          }
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <ul className="flex flex-col gap-3">
+                    {filteredServices.map((s, idx) => (
+                      <li
+                        key={s.id}
+                        className="animate-card-in"
+                        style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                      >
+                        <button
+                          type="button"
+                          data-testid={`service-${s.id}`}
+                          onClick={() => {
+                            setServiceId(s.id)
+                            setStaffId(null)
+                            setStep(2)
+                          }}
+                          className="card-hover group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-start shadow-2xs transition hover:border-slate-300"
+                        >
+                          <div className="flex items-center gap-3.5">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105"
+                              style={{
+                                backgroundColor:
+                                  'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                                color: primaryColor,
+                              }}
+                            >
+                              <ScissorsIcon className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-slate-900 sm:text-base">
+                                {s.name}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                {s.category && (
+                                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                    {s.category}
+                                  </span>
+                                )}
+                                <span className="inline-flex items-center gap-1">
+                                  <ClockIcon className="h-3 w-3 text-slate-400" />
+                                  {s.duration_minutes} {t('booking.minutes')}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 text-end">
+                            <div>
+                              <div className="text-base font-extrabold text-slate-900">
+                                {s.price_da}{' '}
+                                <span className="text-xs font-semibold text-slate-500">DA</span>
+                              </div>
+                            </div>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all group-hover:translate-x-0.5">
+                              <ChevronRightIcon className="h-4 w-4 transition-colors group-hover:text-slate-900 rtl:rotate-180" />
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {/* STEP 2: Staff */}
+              {step === 2 && (
+                <section key="step-2" className="animate-fade-in-up">
+                  <div className="mb-5">
+                    <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                      {t('booking.step2Title')}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {isRtl
+                        ? 'اختاري مصففتكِ المفضلة أو أول متاحة'
+                        : 'Choisissez votre coiffeuse ou esthéticienne habituelle'}
+                    </p>
+                  </div>
+
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    <li className="animate-card-in sm:col-span-2">
+                      <button
+                        type="button"
+                        data-testid="staff-any"
+                        onClick={() => {
+                          setStaffId(null)
+                          setStep(3)
+                        }}
+                        className="card-hover group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-2xs"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition-transform group-hover:scale-105"
+                            style={{
+                              background: `linear-gradient(135deg, ${primaryColor}, #ec4899)`,
+                            }}
+                          >
+                            <SparklesIcon className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-slate-900">
+                              {t('booking.anyStaff')}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {isRtl ? 'الخيار الأسرع للحجز' : 'Premier créneau disponible'}
+                            </div>
+                          </div>
+                        </div>
+                        <ChevronRightIcon className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 rtl:rotate-180" />
+                      </button>
+                    </li>
+
+                    {eligibleStaff.map((s, idx) => (
+                      <li
+                        key={s.id}
+                        className="animate-card-in"
+                        style={{ animationDelay: `${Math.min((idx + 1) * 60, 350)}ms` }}
+                      >
+                        <button
+                          type="button"
+                          data-testid={`staff-${s.id}`}
+                          onClick={() => {
+                            setStaffId(s.id)
+                            setStep(3)
+                          }}
+                          className="card-hover group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-2xs"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold transition-transform group-hover:scale-105"
+                              style={{
+                                backgroundColor:
+                                  'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                                color: primaryColor,
+                              }}
+                            >
+                              {s.display_name[0]?.toUpperCase() ?? 'S'}
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-slate-900">
+                                {s.display_name}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {isRtl ? 'مصففة محترفة' : 'Coiffeuse'}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRightIcon className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 rtl:rotate-180" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <ChevronLeftIcon className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <span>{t('common.back')}</span>
+                  </button>
+                </section>
+              )}
+
+              {/* STEP 3: Date & Slots */}
+              {step === 3 && (
+                <section key="step-3" className="animate-fade-in-up">
+                  <div className="mb-5">
+                    <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                      {t('booking.step3Title')}
+                    </h2>
+                    {service && (
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {service.name} · {service.duration_minutes} {t('booking.minutes')}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Quick Date Chips + Date Input */}
+                  <div className="mb-5 space-y-3">
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: isRtl ? 'اليوم' : 'Aujourd’hui', iso: todayIsoDate() },
+                        { label: isRtl ? 'غداً' : 'Demain', iso: addDaysIso(1) },
+                        { label: isRtl ? 'بعد غد' : 'Dans 2 jours', iso: addDaysIso(2) },
+                      ].map((quick) => {
+                        const active = date === quick.iso
+                        return (
+                          <button
+                            key={quick.iso}
+                            type="button"
+                            onClick={() => setDate(quick.iso)}
+                            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                              active
+                                ? 'text-white shadow-sm'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                            style={active ? { backgroundColor: primaryColor } : undefined}
+                          >
+                            {quick.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                      <span>{t('booking.selectDate')}</span>
+                      <input
+                        type="date"
+                        data-testid="date-input"
+                        value={date}
+                        min={todayIsoDate()}
+                        onChange={(e) => setDate(e.target.value)}
+                        className="salon-ring-focus rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition"
+                      />
+                    </label>
+                  </div>
+
+                  {slotsLoading ? (
+                    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                      {Array.from({ length: 8 }).map((_, idx) => (
+                        <div key={idx} className="h-11 animate-pulse rounded-xl bg-slate-200/70" />
+                      ))}
+                    </div>
+                  ) : uniqueSlots.length === 0 ? (
+                    <div
+                      className="rounded-2xl border border-slate-200 bg-slate-50/80 p-8 text-center animate-scale-in"
+                      data-testid="no-slots"
+                    >
+                      <ClockIcon className="mx-auto mb-2 h-9 w-9 text-slate-400" />
+                      <p className="text-sm font-bold text-slate-700">{t('booking.noSlots')}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {isRtl ? 'يرجى اختيار تاريخ آخر' : 'Veuillez sélectionner un autre jour.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-600">
+                          {isRtl ? 'الأوقات المتوفرة' : 'Créneaux disponibles'}
+                        </span>
+                        <span className="text-slate-400 capitalize">
+                          {formatReadableDate(date, i18n.language)}
+                        </span>
+                      </div>
+                      <div
+                        className="grid grid-cols-3 gap-2.5 sm:grid-cols-4"
+                        data-testid="slot-list"
+                      >
+                        {uniqueSlots.map((slot, idx) => (
+                          <button
+                            key={slot.slot_start}
+                            type="button"
+                            data-testid={`slot-${slot.slot_start}`}
+                            onClick={() => {
+                              setSelectedSlot(slot)
+                              setStep(4)
+                            }}
+                            style={{ animationDelay: `${Math.min(idx * 25, 300)}ms` }}
+                            className="animate-card-in group flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-slate-800 shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                          >
+                            <ClockIcon
+                              className="h-3.5 w-3.5 text-slate-400 transition group-hover:scale-110"
+                              style={{ color: primaryColor }}
+                            />
+                            <span>{formatTime(slot.slot_start, salon.timezone)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <ChevronLeftIcon className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <span>{t('common.back')}</span>
+                  </button>
+                </section>
+              )}
+
+              {/* STEP 4: Client Details */}
+              {step === 4 && selectedSlot && service && (
+                <section key="step-4" className="animate-fade-in-up">
+                  <div className="mb-5">
+                    <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                      {t('booking.step4Title')}
+                    </h2>
+                    <div
+                      className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--salon-primary) 10%, white)',
+                        color: primaryColor,
+                      }}
+                    >
+                      <ScissorsIcon className="h-3.5 w-3.5" />
+                      <span>{service.name}</span>
+                      <span>·</span>
+                      <CalendarIcon className="h-3.5 w-3.5" />
+                      <span className="capitalize">{formatReadableDate(date, i18n.language)}</span>
+                      <span>·</span>
+                      <ClockIcon className="h-3.5 w-3.5" />
+                      <span>{formatTime(selectedSlot.slot_start, salon.timezone)}</span>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void handleConfirm()
+                    }}
+                    className="flex flex-col gap-4"
+                  >
+                    <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                      <span>{t('booking.name')}</span>
+                      <div className="relative flex items-center">
+                        <div className="pointer-events-none absolute start-3.5 text-slate-400">
+                          <UserIcon className="h-4 w-4" />
+                        </div>
+                        <input
+                          required
+                          data-testid="client-name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder={isRtl ? 'الاسم الكامل' : 'Votre nom complet'}
+                          className="salon-ring-focus w-full rounded-xl border border-slate-200 bg-white py-3 ps-10 pe-3.5 text-sm text-slate-900 shadow-2xs transition"
+                        />
+                      </div>
+                    </label>
+
+                    <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                      <span>{t('booking.phone')}</span>
+                      <div className="relative flex items-center">
+                        <div className="pointer-events-none absolute start-3.5 text-slate-400">
+                          <PhoneIcon className="h-4 w-4" />
+                        </div>
+                        <input
+                          required
+                          type="tel"
+                          data-testid="client-phone"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="05 XX XX XX XX"
+                          className="salon-ring-focus w-full rounded-xl border border-slate-200 bg-white py-3 ps-10 pe-3.5 text-sm text-slate-900 shadow-2xs transition"
+                        />
+                      </div>
+                    </label>
+
+                    {/* Honeypot for bots */}
+                    <label
+                      aria-hidden="true"
+                      className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+                      tabIndex={-1}
+                    >
+                      Website
+                      <input
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                      />
+                    </label>
+
+                    {error && (
+                      <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 animate-scale-in">
+                        {error}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      data-testid="confirm-booking"
+                      disabled={submitting}
+                      style={{
+                        background: `linear-gradient(135deg, ${primaryColor}, color-mix(in srgb, ${primaryColor} 78%, #ec4899))`,
+                      }}
+                      className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white shadow-lg transition hover:scale-[1.01] hover:opacity-95 active:scale-[0.99] disabled:opacity-50"
+                    >
+                      {submitting ? (
+                        <>
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                          <span>{t('common.loading')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2Icon className="h-4 w-4" />
+                          <span>{t('booking.confirmBooking')}</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    className="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <ChevronLeftIcon className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <span>{t('common.back')}</span>
+                  </button>
+                </section>
+              )}
+            </div>
+          </div>
+
+          {/* Right Sticky Summary & Salon Info Sidebar */}
+          <aside className="space-y-5 lg:col-span-4 lg:sticky lg:top-20">
+            {/* Live Booking Recap Card */}
+            <div className="glass-card rounded-3xl p-5 shadow-lg shadow-slate-200/40 animate-fade-in-up">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  {isRtl ? 'ملخص الحجز' : 'Votre rendez-vous'}
+                </h3>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                  {step}/4
                 </span>
               </div>
 
-              <ul className="flex flex-col gap-2.5">
-                {salon.services.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      data-testid={`service-${s.id}`}
-                      onClick={() => {
-                        setServiceId(s.id)
-                        setStaffId(null)
-                        setStep(2)
+              <div className="mt-4 space-y-3 text-xs">
+                {/* Service Row */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <div
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                      style={{
+                        backgroundColor: service
+                          ? 'color-mix(in srgb, var(--salon-primary) 14%, white)'
+                          : '#f1f5f9',
+                        color: service ? primaryColor : '#94a3b8',
                       }}
-                      className="group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-2xs transition hover:border-violet-300 hover:shadow-md hover:scale-[1.01]"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 transition group-hover:bg-violet-600 group-hover:text-white">
-                          <ScissorsIcon className="h-4.5 w-4.5" />
-                        </div>
-                        <div>
-                          <div className="text-sm font-semibold text-slate-900">{s.name}</div>
-                          {s.category && <div className="text-xs text-slate-400">{s.category}</div>}
-                        </div>
-                      </div>
-
-                      <div className="text-end">
-                        <div className="text-sm font-bold text-slate-900">
-                          {s.price_da}{' '}
-                          <span className="text-xs font-normal text-slate-500">DA</span>
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {s.duration_minutes} {t('booking.minutes')}
-                        </div>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {/* STEP 2: Staff */}
-          {step === 2 && (
-            <section className="animate-fade-in-up">
-              <div className="mb-4">
-                <h2 className="text-base font-bold text-slate-900">{t('booking.step2Title')}</h2>
-                <p className="text-xs text-slate-500">
-                  {isRtl
-                    ? 'اختاري مصففتكِ المفضلة أو أول متاحة'
-                    : 'Choisissez votre coiffeuse ou esthéticienne habituelle'}
-                </p>
-              </div>
-
-              <ul className="flex flex-col gap-2.5">
-                <li>
-                  <button
-                    type="button"
-                    data-testid="staff-any"
-                    onClick={() => {
-                      setStaffId(null)
-                      setStep(3)
-                    }}
-                    className="group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-2xs transition hover:border-violet-300 hover:shadow-md hover:scale-[1.01]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-xs">
-                        <SparklesIcon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-slate-900">
-                          {t('booking.anyStaff')}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {isRtl ? 'الخيار الأسرع للحجز' : 'Premier créneau disponible'}
-                        </div>
-                      </div>
+                      <ScissorsIcon className="h-3.5 w-3.5" />
                     </div>
-                  </button>
-                </li>
-
-                {eligibleStaff.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      data-testid={`staff-${s.id}`}
-                      onClick={() => {
-                        setStaffId(s.id)
-                        setStep(3)
-                      }}
-                      className="group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-2xs transition hover:border-violet-300 hover:shadow-md hover:scale-[1.01]"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">
-                          {s.display_name[0]?.toUpperCase() ?? 'S'}
-                        </div>
-                        <div className="text-sm font-semibold text-slate-900">{s.display_name}</div>
+                    <div>
+                      <div className="text-[11px] text-slate-400">
+                        {isRtl ? 'الخدمة' : 'Prestation'}
                       </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-600 transition"
-              >
-                <ChevronLeftIcon className="h-3.5 w-3.5" />
-                <span>{t('common.back')}</span>
-              </button>
-            </section>
-          )}
-
-          {/* STEP 3: Date & Slots */}
-          {step === 3 && (
-            <section className="animate-fade-in-up">
-              <div className="mb-4">
-                <h2 className="text-base font-bold text-slate-900">{t('booking.step3Title')}</h2>
-                {service && (
-                  <p className="text-xs text-slate-500">
-                    {service.name} · {service.duration_minutes} min
-                  </p>
-                )}
-              </div>
-
-              <label className="mb-4 flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                <span>{t('booking.selectDate')}</span>
-                <input
-                  type="date"
-                  data-testid="date-input"
-                  value={date}
-                  min={todayIsoDate()}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                />
-              </label>
-
-              {slotsLoading ? (
-                <div className="flex min-h-[160px] flex-col items-center justify-center gap-2">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-violet-600 border-t-transparent" />
-                  <p className="text-xs text-slate-500">{t('common.loading')}</p>
-                </div>
-              ) : slots.length === 0 ? (
-                <div
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-center"
-                  data-testid="no-slots"
-                >
-                  <ClockIcon className="mx-auto h-8 w-8 text-slate-400 mb-2" />
-                  <p className="text-sm font-medium text-slate-600">{t('booking.noSlots')}</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {isRtl ? 'يرجى اختيار تاريخ آخر' : 'Veuillez sélectionner un autre jour.'}
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-2">
-                    {isRtl ? 'الأوقات المتوفرة' : 'Créneaux disponibles'}
+                      <div className="font-bold text-slate-800">
+                        {service ? service.name : isRtl ? 'لم يتم الاختيار' : 'À sélectionner'}
+                      </div>
+                      {service && (
+                        <div className="text-[11px] text-slate-500">
+                          {service.duration_minutes} {t('booking.minutes')}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2" data-testid="slot-list">
-                    {Array.from(new Map(slots.map((s) => [s.slot_start, s])).values()).map(
-                      (slot) => (
-                        <button
-                          key={slot.slot_start}
-                          type="button"
-                          data-testid={`slot-${slot.slot_start}`}
-                          onClick={() => {
-                            setSelectedSlot(slot)
-                            setStep(4)
-                          }}
-                          className="group flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-2.5 px-2 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-violet-400 hover:bg-violet-50 hover:text-violet-700 hover:scale-[1.02]"
-                        >
-                          <span>{formatTime(slot.slot_start, salon.timezone)}</span>
-                        </button>
-                      ),
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-600 transition"
-              >
-                <ChevronLeftIcon className="h-3.5 w-3.5" />
-                <span>{t('common.back')}</span>
-              </button>
-            </section>
-          )}
-
-          {/* STEP 4: Client Details */}
-          {step === 4 && selectedSlot && service && (
-            <section className="animate-fade-in-up">
-              <div className="mb-4">
-                <h2 className="text-base font-bold text-slate-900">{t('booking.step4Title')}</h2>
-                <div className="mt-1 flex items-center gap-2 rounded-xl bg-violet-50 p-2.5 text-xs text-violet-900 font-medium">
-                  <ScissorsIcon className="h-3.5 w-3.5" />
-                  <span>{service.name}</span>
-                  <span>·</span>
-                  <ClockIcon className="h-3.5 w-3.5" />
-                  <span>{formatTime(selectedSlot.slot_start, salon.timezone)}</span>
-                </div>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void handleConfirm()
-                }}
-                className="flex flex-col gap-3.5"
-              >
-                <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                  <span>{t('booking.name')}</span>
-                  <input
-                    required
-                    data-testid="client-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Votre nom complet"
-                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                  <span>{t('booking.phone')}</span>
-                  <input
-                    required
-                    type="tel"
-                    data-testid="client-phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="05 XX XX XX XX"
-                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                  />
-                </label>
-
-                {/* Honeypot for bots */}
-                <label
-                  aria-hidden="true"
-                  className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
-                  tabIndex={-1}
-                >
-                  Website
-                  <input
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                  />
-                </label>
-
-                {error && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  data-testid="confirm-booking"
-                  disabled={submitting}
-                  style={{ backgroundColor: primaryColor }}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-md shadow-violet-500/25 transition hover:opacity-90 disabled:opacity-50"
-                >
-                  {submitting ? (
-                    <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      <span>{t('common.loading')}</span>
-                    </>
-                  ) : (
-                    <span>{t('booking.confirmBooking')}</span>
+                  {service && (
+                    <span className="font-extrabold text-slate-900">{service.price_da} DA</span>
                   )}
-                </button>
-              </form>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-600 transition"
-              >
-                <ChevronLeftIcon className="h-3.5 w-3.5" />
-                <span>{t('common.back')}</span>
-              </button>
-            </section>
-          )}
+                {/* Staff Row */}
+                <div className="flex items-start gap-2.5 border-t border-slate-100 pt-3">
+                  <div
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor:
+                        step >= 2
+                          ? 'color-mix(in srgb, var(--salon-primary) 14%, white)'
+                          : '#f1f5f9',
+                      color: step >= 2 ? primaryColor : '#94a3b8',
+                    }}
+                  >
+                    <UserIcon className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-400">
+                      {isRtl ? 'المصففة' : 'Coiffeuse'}
+                    </div>
+                    <div className="font-bold text-slate-800">
+                      {step < 2
+                        ? isRtl
+                          ? 'الخطوة التالية'
+                          : 'À choisir'
+                        : selectedStaffMember
+                          ? selectedStaffMember.display_name
+                          : t('booking.anyStaff')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Date & Slot Row */}
+                <div className="flex items-start gap-2.5 border-t border-slate-100 pt-3">
+                  <div
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: selectedSlot
+                        ? 'color-mix(in srgb, var(--salon-primary) 14%, white)'
+                        : '#f1f5f9',
+                      color: selectedSlot ? primaryColor : '#94a3b8',
+                    }}
+                  >
+                    <CalendarIcon className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-400">
+                      {isRtl ? 'التاريخ والوقت' : 'Date & heure'}
+                    </div>
+                    <div className="font-bold text-slate-800">
+                      {selectedSlot ? (
+                        <span className="capitalize">
+                          {formatReadableDate(date, i18n.language)} ·{' '}
+                          {formatTime(selectedSlot.slot_start, salon.timezone)}
+                        </span>
+                      ) : isRtl ? (
+                        'لم يحدد بعد'
+                      ) : (
+                        'À définir'
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Trust badges */}
+              <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
+                <div className="flex items-center gap-2">
+                  <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-500" />
+                  <span>
+                    {isRtl
+                      ? 'تأكيد فوري وخصوصية تامة للزبونات'
+                      : 'Salon 100% femmes · Intimité préservée'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <SparklesIcon className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
+                  <span>
+                    {isRtl
+                      ? 'إمكانية تعديل أو إلغاء الموعد بسهولة'
+                      : 'Modification ou annulation facile en ligne'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Opening Hours Card */}
+            {salon.opening_hours.length > 0 && (
+              <div className="glass-card rounded-3xl p-5 shadow-lg shadow-slate-200/40 animate-fade-in-up">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                  <ClockIcon className="h-4 w-4" style={{ color: primaryColor }} />
+                  <span>{isRtl ? 'أوقات العمل' : 'Horaires d’ouverture'}</span>
+                </h3>
+                <ul className="space-y-1.5 text-xs">
+                  {Array.from({ length: 7 }, (_, wd) => {
+                    const row = salon.opening_hours.find((h) => h.weekday === wd)
+                    const isToday = wd === todayWeekday
+                    const dayName = isRtl ? WEEKDAYS_AR[wd] : WEEKDAYS_FR[wd]
+                    return (
+                      <li
+                        key={wd}
+                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
+                          isToday ? 'bg-slate-100/90 font-bold text-slate-900' : 'text-slate-600'
+                        }`}
+                      >
+                        <span>{dayName}</span>
+                        <span>
+                          {row && !row.is_closed && row.open_time && row.close_time
+                            ? `${row.open_time.slice(0, 5)} – ${row.close_time.slice(0, 5)}`
+                            : isRtl
+                              ? 'مغلق'
+                              : 'Fermé'}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </aside>
         </div>
       </main>
     </div>
