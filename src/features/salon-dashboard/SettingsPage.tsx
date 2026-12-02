@@ -124,17 +124,20 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="border-b border-slate-200/80 pb-4">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
+    <div className="max-w-3xl space-y-6 animate-fade-in-up">
+      <div>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
           {t('dashboard.settings')}
         </h1>
-        <p className="text-xs text-slate-500">
-          Coordonnées, horaires d’ouverture et paramètres de réservation
+        <p className="mt-0.5 text-xs text-slate-500">
+          Coordonnées, logo, horaires d’ouverture et paramètres de réservation
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-6 shadow-xs space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/40 space-y-5 sm:p-7"
+      >
         <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
           <span>Logo du salon</span>
           <div className="flex items-center gap-3">
@@ -360,7 +363,7 @@ export function SettingsPage() {
         </button>
       </form>
 
-      <div className="glass-card rounded-2xl p-6 shadow-xs">
+      <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/40 sm:p-7">
         <MessageTemplatesEditor salonId={salonId} />
       </div>
     </div>

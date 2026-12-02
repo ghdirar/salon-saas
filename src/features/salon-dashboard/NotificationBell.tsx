@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
-import { BellIcon } from '../../components/Icons'
+import { BellIcon, CalendarIcon, CheckIcon, ClockIcon, SparklesIcon } from '../../components/Icons'
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -9,23 +10,28 @@ import {
   type Notification,
 } from './notificationsApi'
 
-const TYPE_ICON: Record<Notification['type'], string> = {
-  new_booking: '🆕',
-  cancelled: '❌',
-  rescheduled: '🔁',
+const TYPE_BADGE: Record<
+  Notification['type'],
+  { bg: string; text: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  new_booking: { bg: 'bg-emerald-100', text: 'text-emerald-700', icon: SparklesIcon },
+  cancelled: { bg: 'bg-rose-100', text: 'text-rose-700', icon: CalendarIcon },
+  rescheduled: { bg: 'bg-amber-100', text: 'text-amber-700', icon: ClockIcon },
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, isRtl: boolean): string {
   const diffMs = Date.now() - new Date(iso).getTime()
   const minutes = Math.floor(diffMs / 60_000)
-  if (minutes < 1) return "à l'instant"
-  if (minutes < 60) return `il y a ${minutes} min`
+  if (minutes < 1) return isRtl ? 'الآن' : "à l'instant"
+  if (minutes < 60) return isRtl ? `منذ ${minutes} د` : `il y a ${minutes} min`
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `il y a ${hours} h`
-  return new Date(iso).toLocaleDateString('fr-FR')
+  if (hours < 24) return isRtl ? `منذ ${hours} س` : `il y a ${hours} h`
+  return new Date(iso).toLocaleDateString(isRtl ? 'ar-DZ' : 'fr-FR')
 }
 
 export function NotificationBell({ salonId }: { salonId: string }) {
+  const { i18n } = useTranslation()
+  const isRtl = i18n.language === 'ar'
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -54,7 +60,7 @@ export function NotificationBell({ salonId }: { salonId: string }) {
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
-  async function handleOpen() {
+  function handleOpen() {
     setOpen((v) => !v)
   }
 
@@ -74,58 +80,100 @@ export function NotificationBell({ salonId }: { salonId: string }) {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        onClick={() => void handleOpen()}
-        className="relative inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
+        onClick={handleOpen}
+        aria-expanded={open}
+        aria-label="Notifications"
+        className={`relative inline-flex items-center justify-center rounded-xl border p-2 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-sm ${
+          open
+            ? 'border-violet-300 bg-violet-50 text-violet-700'
+            : 'border-slate-200/90 bg-white/90 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-900'
+        }`}
         title="Notifications"
       >
-        <BellIcon className="h-5 w-5" />
+        <BellIcon className="h-4.5 w-4.5" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -end-1 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white ring-2 ring-white animate-scale-in">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute end-0 z-40 mt-2 w-80 rounded-2xl border border-slate-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-            <span className="text-sm font-bold text-slate-900">Notifications</span>
+        <div className="animate-scale-in absolute end-0 z-50 mt-2.5 w-80 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl sm:w-96">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-extrabold text-slate-900">
+                {isRtl ? 'الإشعارات' : 'Notifications'}
+              </span>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => void handleMarkAll()}
-                className="text-xs font-semibold text-violet-600 hover:underline"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-violet-600 transition hover:bg-violet-50"
               >
-                Tout marquer comme lu
+                <CheckIcon className="h-3 w-3" />
+                <span>{isRtl ? 'تحديد الكل كمقروء' : 'Tout marquer lu'}</span>
               </button>
             )}
           </div>
-          <ul className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 && (
-              <li className="px-4 py-6 text-center text-xs text-slate-400">Aucune notification</li>
-            )}
-            {notifications.map((n) => (
-              <li key={n.id}>
-                <button
-                  type="button"
-                  onClick={() => void handleItemClick(n)}
-                  className={`flex w-full items-start gap-2 border-b border-slate-50 px-4 py-2.5 text-start text-xs hover:bg-slate-50 ${
-                    n.is_read ? 'text-slate-500' : 'bg-violet-50/50 font-medium text-slate-800'
-                  }`}
-                >
-                  <span>{TYPE_ICON[n.type]}</span>
-                  <span className="flex-1">
-                    <span className="block">{n.message}</span>
-                    <span className="mt-0.5 block text-[10px] text-slate-400">
-                      {timeAgo(n.created_at)}
-                    </span>
-                  </span>
-                  {!n.is_read && (
-                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600" />
-                  )}
-                </button>
+
+          {/* List */}
+          <ul className="max-h-96 divide-y divide-slate-100/80 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <li className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                  <BellIcon className="h-6 w-6" />
+                </div>
+                <p className="text-xs font-bold text-slate-700">
+                  {isRtl ? 'لا توجد إشعارات حالياً' : 'Aucune notification'}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {isRtl
+                    ? 'ستظهر هنا الحجوزات الجديدة أو التعديلات فوراً.'
+                    : 'Les nouveaux rendez-vous et modifications apparaîtront ici.'}
+                </p>
               </li>
-            ))}
+            ) : (
+              notifications.map((n) => {
+                const badge = TYPE_BADGE[n.type]
+                const TypeIcon = badge.icon
+                return (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      onClick={() => void handleItemClick(n)}
+                      className={`flex w-full items-start gap-3 px-4 py-3 text-start text-xs transition ${
+                        n.is_read
+                          ? 'bg-white text-slate-500 hover:bg-slate-50'
+                          : 'bg-violet-50/50 font-medium text-slate-800 hover:bg-violet-50'
+                      }`}
+                    >
+                      <div
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${badge.bg} ${badge.text}`}
+                      >
+                        <TypeIcon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block leading-relaxed">{n.message}</span>
+                        <span className="mt-1 block text-[10px] font-medium text-slate-400">
+                          {timeAgo(n.created_at, isRtl)}
+                        </span>
+                      </div>
+                      {!n.is_read && (
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-violet-600" />
+                      )}
+                    </button>
+                  </li>
+                )
+              })
+            )}
           </ul>
         </div>
       )}

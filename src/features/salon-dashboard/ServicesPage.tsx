@@ -70,136 +70,146 @@ export function ServicesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
+    <div className="space-y-6 animate-fade-in-up">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
             {t('dashboard.services')}
           </h1>
-          <p className="text-xs text-slate-500">Configurez votre carte de prestations et tarifs</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Configurez votre carte de prestations et tarifs
+          </p>
         </div>
-        <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
+        <span className="glass-card rounded-2xl px-3.5 py-2 text-xs font-bold text-violet-700 shadow-2xs">
           {services.length} prestations
         </span>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 animate-scale-in">
           {error}
         </div>
       )}
 
-      {/* Services Table Card */}
-      <div className="glass-card overflow-hidden rounded-2xl shadow-xs">
-        <table className="w-full border-collapse text-xs" data-testid="services-table">
-          <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-500">
-              <th className="p-3 text-start font-semibold">Prestation</th>
-              <th className="p-3 text-start font-semibold">Catégorie</th>
-              <th className="p-3 text-start font-semibold">Prix</th>
-              <th className="p-3 text-start font-semibold">Durée</th>
-              <th className="p-3 text-start font-semibold">Statut</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {services.map((service) => (
-              <tr key={service.id} className="hover:bg-violet-50/30 transition">
-                <td className="p-3 font-semibold text-slate-900">{service.name}</td>
-                <td className="p-3 text-slate-500">
-                  {service.category ? (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
-                      {service.category}
-                    </span>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-                <td className="p-3 font-bold text-slate-900">{service.price_da} DA</td>
-                <td className="p-3 text-slate-600">{service.duration_minutes} min</td>
-                <td className="p-3">
-                  <button
-                    type="button"
-                    onClick={() => void toggleActive(service)}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
-                      service.active
-                        ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                    }`}
-                  >
-                    {service.active ? 'Actif' : 'Désactivé'}
-                  </button>
-                </td>
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Services Table Card */}
+        <div className="glass-card overflow-hidden rounded-3xl shadow-xl shadow-slate-200/40 lg:col-span-8">
+          <table className="w-full border-collapse text-xs" data-testid="services-table">
+            <thead>
+              <tr className="border-b border-slate-200/80 bg-white/70 text-slate-500">
+                <th className="p-3.5 text-start font-bold">Prestation</th>
+                <th className="p-3.5 text-start font-bold">Catégorie</th>
+                <th className="p-3.5 text-start font-bold">Prix</th>
+                <th className="p-3.5 text-start font-bold">Durée</th>
+                <th className="p-3.5 text-end font-bold">Statut</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {services.map((service, idx) => (
+                <tr
+                  key={service.id}
+                  className="animate-card-in transition hover:bg-violet-50/40"
+                  style={{ animationDelay: `${Math.min(idx * 35, 300)}ms` }}
+                >
+                  <td className="p-3.5 font-bold text-slate-900">{service.name}</td>
+                  <td className="p-3.5 text-slate-500">
+                    {service.category ? (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                        {service.category}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="p-3.5 font-extrabold text-slate-900">{service.price_da} DA</td>
+                  <td className="p-3.5 text-slate-600">{service.duration_minutes} min</td>
+                  <td className="p-3.5 text-end">
+                    <button
+                      type="button"
+                      onClick={() => void toggleActive(service)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        service.active
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      }`}
+                    >
+                      {service.active ? 'Actif' : 'Désactivé'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {/* Add Service Card */}
-      <div className="glass-card max-w-xl rounded-2xl p-6 shadow-xs">
-        <h2 className="mb-4 text-sm font-bold text-slate-900 flex items-center gap-2">
-          <PlusIcon className="h-4 w-4 text-violet-600" />
-          <span>Ajouter une nouvelle prestation</span>
-        </h2>
-        <form onSubmit={handleCreate} className="flex flex-col gap-3.5">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-            <span>Nom du service</span>
-            <input
-              required
-              data-testid="new-service-name"
-              placeholder="Ex. Coupe Homme Dégradé"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-violet-500"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-            <span>Catégorie (optionnel)</span>
-            <input
-              placeholder="Ex. Coiffure, Barbe, Soin"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-violet-500"
-            />
-          </label>
-
-          <div className="grid grid-cols-2 gap-3">
+        {/* Add Service Card */}
+        <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/40 lg:col-span-4">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-slate-900">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+              <PlusIcon className="h-4 w-4" />
+            </div>
+            <span>Nouvelle prestation</span>
+          </h2>
+          <form onSubmit={handleCreate} className="flex flex-col gap-3.5">
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              <span>Prix (DA)</span>
+              <span>Nom du service</span>
               <input
-                type="number"
                 required
-                min={0}
-                value={priceDa}
-                onChange={(e) => setPriceDa(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-violet-500"
+                data-testid="new-service-name"
+                placeholder="Ex. Brushing & Soin Kératine"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
               />
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              <span>Durée (minutes)</span>
+              <span>Catégorie (optionnel)</span>
               <input
-                type="number"
-                required
-                min={5}
-                step={5}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-violet-500"
+                placeholder="Ex. Coiffage, Couleur, Soin"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
               />
             </label>
-          </div>
 
-          <button
-            type="submit"
-            data-testid="new-service-submit"
-            className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-violet-700 transition"
-          >
-            <PlusIcon className="h-4 w-4" />
-            <span>Enregistrer la prestation</span>
-          </button>
-        </form>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                <span>Prix (DA)</span>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={priceDa}
+                  onChange={(e) => setPriceDa(Number(e.target.value))}
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                <span>Durée (min)</span>
+                <input
+                  type="number"
+                  required
+                  min={5}
+                  step={5}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-2xs focus:border-violet-500"
+                />
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              data-testid="new-service-submit"
+              className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/20 transition hover:from-violet-700 hover:to-indigo-700"
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span>Enregistrer la prestation</span>
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   )

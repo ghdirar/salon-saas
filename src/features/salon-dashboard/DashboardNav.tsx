@@ -63,12 +63,12 @@ export function DashboardNav() {
 
   return (
     <div
-      className="glass-card relative mb-7 overflow-hidden rounded-3xl p-5 shadow-xl shadow-slate-200/40 sm:p-6 animate-fade-in-up"
+      className="glass-card relative z-20 mb-7 rounded-3xl p-5 shadow-xl shadow-slate-200/40 sm:p-6 animate-fade-in-up"
       style={{ '--salon-primary': primaryColor } as React.CSSProperties}
     >
       {/* Decorative gradient accent wave */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-20"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 overflow-hidden rounded-t-3xl opacity-20"
         style={{
           background: `linear-gradient(120deg, ${primaryColor}, #ec4899 65%, transparent)`,
         }}

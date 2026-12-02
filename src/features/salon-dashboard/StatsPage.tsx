@@ -36,16 +36,16 @@ export function StatsPage() {
   const maxAppointments = Math.max(...stats.appointmentsPerDay.map((d) => d.count), 1)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in-up">
       {/* Title */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
             {t('dashboard.stats')}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">Synthèse d’activité des 30 derniers jours</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
+        <span className="glass-card inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold text-violet-700 shadow-2xs">
           <CalendarIcon className="h-3.5 w-3.5" />
           <span>30 derniers jours</span>
         </span>
@@ -53,10 +53,13 @@ export function StatsPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="glass-card card-hover relative overflow-hidden rounded-2xl p-5 shadow-xs">
+        <div
+          className="glass-card card-hover animate-card-in relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-slate-200/40"
+          style={{ animationDelay: '0ms' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Rendez-vous totaux</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+            <span className="text-xs font-bold text-slate-500">Rendez-vous totaux</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
               <CalendarIcon className="h-5 w-5" />
             </div>
           </div>
@@ -66,10 +69,13 @@ export function StatsPage() {
           <div className="mt-1 text-xs text-slate-500">Prestations enregistrées</div>
         </div>
 
-        <div className="glass-card card-hover relative overflow-hidden rounded-2xl p-5 shadow-xs">
+        <div
+          className="glass-card card-hover animate-card-in relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-slate-200/40"
+          style={{ animationDelay: '70ms' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Chiffre d’affaires estimé</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <span className="text-xs font-bold text-slate-500">Chiffre d’affaires estimé</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
               <DollarSignIcon className="h-5 w-5" />
             </div>
           </div>
@@ -80,10 +86,13 @@ export function StatsPage() {
           <div className="mt-1 text-xs text-emerald-700">Basé sur les tarifs des prestations</div>
         </div>
 
-        <div className="glass-card card-hover relative overflow-hidden rounded-2xl p-5 shadow-xs">
+        <div
+          className="glass-card card-hover animate-card-in relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-slate-200/40"
+          style={{ animationDelay: '140ms' }}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Taux de no-show</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <span className="text-xs font-bold text-slate-500">Taux de no-show</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
               <AlertCircleIcon className="h-5 w-5" />
             </div>
           </div>
@@ -96,12 +105,12 @@ export function StatsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Appointments per day chart */}
-        <div className="glass-card rounded-2xl p-5 shadow-xs">
-          <h2 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/40">
+          <h2 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
             <BarChart3Icon className="h-4 w-4 text-violet-600" />
             <span>Rendez-vous par jour</span>
           </h2>
-          <div className="max-h-72 overflow-y-auto space-y-2 pe-1">
+          <div className="max-h-72 overflow-y-auto space-y-2.5 pe-1">
             {stats.appointmentsPerDay.map((d) => {
               const widthPct = Math.round((d.count / maxAppointments) * 100)
               return (
@@ -126,8 +135,8 @@ export function StatsPage() {
         </div>
 
         {/* Top Services */}
-        <div className="glass-card rounded-2xl p-5 shadow-xs">
-          <h2 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/40">
+          <h2 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
             <SparklesIcon className="h-4 w-4 text-violet-600" />
             <span>Prestations les plus demandées</span>
           </h2>
@@ -135,15 +144,16 @@ export function StatsPage() {
             {stats.topServices.map((s, index) => (
               <div
                 key={s.name}
-                className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs"
+                className="animate-card-in flex items-center justify-between rounded-2xl border border-slate-100 bg-white/90 p-3.5 text-xs shadow-2xs"
+                style={{ animationDelay: `${Math.min(index * 45, 250)}ms` }}
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 font-bold text-violet-700 text-[11px]">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 font-bold text-violet-700 text-[11px]">
                     #{index + 1}
                   </div>
-                  <span className="font-semibold text-slate-800">{s.name}</span>
+                  <span className="font-bold text-slate-800">{s.name}</span>
                 </div>
-                <span className="rounded-full bg-white px-2.5 py-0.5 font-bold text-violet-700 shadow-2xs border border-slate-200">
+                <span className="rounded-full bg-violet-50 px-3 py-1 font-bold text-violet-700 border border-violet-100">
                   {s.count} RDV
                 </span>
               </div>
