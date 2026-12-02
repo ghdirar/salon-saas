@@ -7,6 +7,7 @@ import { AgendaSelectMenu, RescheduleModal } from './AgendaControls'
 import {
   createManualAppointment,
   deleteAppointment,
+  listAllAppointments,
   listAppointmentsInRange,
   rescheduleAppointment,
   setAppointmentStaff,
@@ -19,7 +20,7 @@ import { listServices, type Service } from './servicesApi'
 import { listStaff, type Staff } from './teamApi'
 import { useSalon } from './useSalon'
 
-type View = 'day' | 'week'
+type View = 'day' | 'week' | 'all'
 
 const STATUS_OPTIONS: AppointmentStatus[] = [
   'pending',
@@ -81,6 +82,7 @@ export function AgendaPage() {
 
   const [view, setView] = useState<View>('day')
   const [date, setDate] = useState(toIsoDate(new Date()))
+  const [allFilterDate, setAllFilterDate] = useState<string | null>(null)
   const [staffList, setStaffList] = useState<Staff[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [appointments, setAppointments] = useState<AgendaAppointment[]>([])
@@ -96,15 +98,17 @@ export function AgendaPage() {
   const [formPhone, setFormPhone] = useState('')
 
   async function reload() {
-    const anchor = new Date(`${date}T00:00:00`)
-    const rangeStart = view === 'day' ? anchor : startOfWeek(anchor)
-    const rangeEnd = new Date(rangeStart)
-    rangeEnd.setDate(rangeEnd.getDate() + (view === 'day' ? 1 : 7))
-
     const [staffData, serviceData, appts] = await Promise.all([
       listStaff(salonId),
       listServices(salonId),
-      listAppointmentsInRange(salonId, rangeStart.toISOString(), rangeEnd.toISOString()),
+      (() => {
+        if (view === 'all') return listAllAppointments(salonId)
+        const anchor = new Date(`${date}T00:00:00`)
+        const rangeStart = view === 'day' ? anchor : startOfWeek(anchor)
+        const rangeEnd = new Date(rangeStart)
+        rangeEnd.setDate(rangeEnd.getDate() + (view === 'day' ? 1 : 7))
+        return listAppointmentsInRange(salonId, rangeStart.toISOString(), rangeEnd.toISOString())
+      })(),
     ])
     setStaffList(staffData.filter((s) => s.active))
     setServices(serviceData.filter((s) => s.active))
@@ -253,14 +257,45 @@ export function AgendaPage() {
             >
               Semaine
             </button>
+            <button
+              type="button"
+              onClick={() => setView('all')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                view === 'all'
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Tous
+            </button>
           </div>
 
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
-          />
+          {view === 'all' ? (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={allFilterDate ?? ''}
+                onChange={(e) => setAllFilterDate(e.target.value || null)}
+                className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
+              />
+              {allFilterDate && (
+                <button
+                  type="button"
+                  onClick={() => setAllFilterDate(null)}
+                  className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-600 shadow-2xs hover:bg-slate-50"
+                >
+                  Tous les jours
+                </button>
+              )}
+            </div>
+          ) : (
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
+            />
+          )}
 
           <button
             type="button"
@@ -385,7 +420,123 @@ export function AgendaPage() {
       )}
 
       {/* Agenda Grid */}
-      {view === 'day' ? (
+      {view === 'all' ? (
+        <div className="space-y-4">
+          {(() => {
+            const filtered = allFilterDate
+              ? appointments.filter((a) => a.starts_at.slice(0, 10) === allFilterDate)
+              : appointments
+            const byDate = new Map<string, AgendaAppointment[]>()
+            for (const appt of filtered) {
+              const day = appt.starts_at.slice(0, 10)
+              byDate.set(day, [...(byDate.get(day) ?? []), appt])
+            }
+            const sortedDays = Array.from(byDate.keys()).sort()
+            if (sortedDays.length === 0) {
+              return (
+                <p className="glass-card rounded-3xl py-12 text-center text-sm text-slate-500">
+                  Aucun rendez-vous.
+                </p>
+              )
+            }
+            return sortedDays.map((day) => (
+              <div key={day} className="glass-card rounded-3xl p-4 shadow-lg shadow-slate-200/40">
+                <h3 className="mb-3 border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+                  {new Date(`${day}T00:00:00`).toLocaleDateString('fr-FR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </h3>
+                <ul className="flex flex-col gap-2.5">
+                  {byDate
+                    .get(day)!
+                    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+                    .map((appt) => (
+                      <li
+                        key={appt.id}
+                        className="card-hover rounded-xl border border-slate-200/90 bg-white p-3 text-xs shadow-2xs"
+                      >
+                        <div className="flex items-center justify-between font-bold text-slate-900">
+                          <span className="inline-flex items-center gap-1 text-violet-700">
+                            <ClockIcon className="h-3 w-3" />
+                            {appt.starts_at.slice(11, 16)}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${STATUS_PILL_CLASS[appt.status]}`}
+                          >
+                            {STATUS_LABEL[appt.status]}
+                          </span>
+                        </div>
+
+                        <div className="mt-1 font-semibold text-slate-800">{appt.service_name}</div>
+                        <div className="text-slate-500 flex items-center gap-1 mt-0.5">
+                          <UserIcon className="h-3 w-3" />
+                          <span>{appt.client_name}</span>
+                          <span className="text-slate-300">·</span>
+                          <span>{appt.staff_name}</span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+                          <AgendaSelectMenu
+                            value={appt.staff_id}
+                            ariaLabel="Changer la coiffeuse"
+                            options={staffList.map((s) => ({
+                              value: s.id,
+                              label: s.display_name,
+                              initial: s.display_name[0]?.toUpperCase() ?? 'S',
+                            }))}
+                            onChange={(nextStaffId) => void handleStaffChange(appt, nextStaffId)}
+                          />
+
+                          <AgendaSelectMenu
+                            value={appt.status}
+                            ariaLabel="Changer le statut"
+                            triggerClassName={STATUS_TRIGGER_CLASS[appt.status]}
+                            options={STATUS_OPTIONS.map((s) => ({
+                              value: s,
+                              label: STATUS_LABEL[s],
+                              dotClass: STATUS_DOT_CLASS[s],
+                            }))}
+                            onChange={(nextStatus) => void handleStatusChange(appt, nextStatus)}
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => setMovingAppt(appt)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
+                          >
+                            <ClockIcon className="h-3 w-3" />
+                            <span>Déplacer</span>
+                          </button>
+
+                          <a
+                            href={remindUrl(appt)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-100"
+                          >
+                            <MessageSquareIcon className="h-3 w-3 text-emerald-600" />
+                            <span>{t('dashboard.remindByWhatsApp')}</span>
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(appt)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100"
+                          >
+                            <span>Supprimer</span>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))
+          })()}
+        </div>
+      ) : view === 'day' ? (
         <div
           className="grid gap-4"
           style={{ gridTemplateColumns: `repeat(${Math.max(staffList.length, 1)}, minmax(0,1fr))` }}

@@ -16,6 +16,31 @@ export interface AgendaAppointment {
   client_phone: string
 }
 
+export async function listAllAppointments(salonId: string): Promise<AgendaAppointment[]> {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select(
+      'id, starts_at, ends_at, status, staff_id, staff(display_name), services(name, duration_minutes), clients(name, phone)',
+    )
+    .eq('salon_id', salonId)
+    .order('starts_at')
+  if (error) throw error
+
+  return data.map((row) => ({
+    id: row.id,
+    starts_at: row.starts_at,
+    ends_at: row.ends_at,
+    status: row.status,
+    staff_id: row.staff_id,
+    staff_name: (row.staff as unknown as { display_name: string } | null)?.display_name ?? '—',
+    service_name: (row.services as unknown as { name: string } | null)?.name ?? '—',
+    duration_minutes:
+      (row.services as unknown as { duration_minutes: number } | null)?.duration_minutes ?? 0,
+    client_name: (row.clients as unknown as { name: string } | null)?.name ?? '—',
+    client_phone: (row.clients as unknown as { phone: string } | null)?.phone ?? '',
+  }))
+}
+
 export async function listAppointmentsInRange(
   salonId: string,
   startIso: string,
