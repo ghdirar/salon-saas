@@ -114,6 +114,10 @@ export function AgendaPage() {
 
   useEffect(() => {
     void reload()
+    // Picks up new client bookings (and cancellations/reschedules) without
+    // the staff member having to manually reload the page.
+    const interval = setInterval(() => void reload(), 20_000)
+    return () => clearInterval(interval)
   }, [salonId, date, view])
 
   async function handleStatusChange(appt: AgendaAppointment, status: AppointmentStatus) {
