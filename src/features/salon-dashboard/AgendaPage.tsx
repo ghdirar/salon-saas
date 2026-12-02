@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 
 import { ClockIcon, MessageSquareIcon, PlusIcon, UserIcon } from '../../components/Icons'
 import { buildWhatsAppLink, renderMessageTemplate } from '../../lib/whatsapp'
+import { AgendaSelectMenu, RescheduleModal } from './AgendaControls'
 import {
   createManualAppointment,
+  deleteAppointment,
   listAppointmentsInRange,
   rescheduleAppointment,
   setAppointmentStaff,
@@ -43,6 +45,22 @@ const STATUS_PILL_CLASS: Record<AppointmentStatus, string> = {
   no_show: 'bg-slate-100 text-slate-800 border-slate-200',
 }
 
+const STATUS_DOT_CLASS: Record<AppointmentStatus, string> = {
+  pending: 'bg-amber-500',
+  confirmed: 'bg-emerald-500',
+  completed: 'bg-blue-500',
+  cancelled: 'bg-rose-500',
+  no_show: 'bg-slate-500',
+}
+
+const STATUS_TRIGGER_CLASS: Record<AppointmentStatus, string> = {
+  pending: 'border-amber-200 bg-amber-50/80 text-amber-800 hover:bg-amber-100/80',
+  confirmed: 'border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100/80',
+  completed: 'border-blue-200 bg-blue-50/80 text-blue-800 hover:bg-blue-100/80',
+  cancelled: 'border-rose-200 bg-rose-50/80 text-rose-800 hover:bg-rose-100/80',
+  no_show: 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200/80',
+}
+
 function toIsoDate(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
@@ -68,6 +86,7 @@ export function AgendaPage() {
   const [appointments, setAppointments] = useState<AgendaAppointment[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [movingAppt, setMovingAppt] = useState<AgendaAppointment | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [formStaffId, setFormStaffId] = useState('')
@@ -118,16 +137,18 @@ export function AgendaPage() {
     }
   }
 
-  async function handleMove(appt: AgendaAppointment) {
-    const newTime = window.prompt('Nouvelle heure (HH:MM) :', appt.starts_at.slice(11, 16))
-    if (!newTime) return
-    const day = appt.starts_at.slice(0, 10)
-    try {
-      await rescheduleAppointment(appt.id, `${day}T${newTime}:00`, appt.duration_minutes)
-      await reload()
-    } catch {
-      setError('Ce créneau est déjà pris pour ce coiffeur.')
-    }
+  async function handleDelete(appt: AgendaAppointment) {
+    const confirmed = window.confirm(
+      `Supprimer définitivement ce rendez-vous (${appt.client_name} — ${appt.service_name}) ?\n\nCette action est irréversible.`,
+    )
+    if (!confirmed) return
+    await deleteAppointment(appt.id)
+    await reload()
+  }
+
+  async function handleRescheduleSubmit(appt: AgendaAppointment, newDate: string, newTime: string) {
+    await rescheduleAppointment(appt.id, `${newDate}T${newTime}:00`, appt.duration_minutes)
+    await reload()
   }
 
   function appointmentPlaceholders(appt: AgendaAppointment) {
@@ -409,50 +430,56 @@ export function AgendaPage() {
                         <span>{appt.client_name}</span>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
-                        <select
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+                        <AgendaSelectMenu
                           value={appt.staff_id}
-                          onChange={(e) => void handleStaffChange(appt, e.target.value)}
-                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium"
-                        >
-                          {staffList.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.display_name}
-                            </option>
-                          ))}
-                        </select>
+                          ariaLabel="Changer la coiffeuse"
+                          options={staffList.map((s) => ({
+                            value: s.id,
+                            label: s.display_name,
+                            initial: s.display_name[0]?.toUpperCase() ?? 'S',
+                          }))}
+                          onChange={(nextStaffId) => void handleStaffChange(appt, nextStaffId)}
+                        />
 
-                        <select
+                        <AgendaSelectMenu
                           value={appt.status}
-                          onChange={(e) =>
-                            void handleStatusChange(appt, e.target.value as AppointmentStatus)
-                          }
-                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium"
-                        >
-                          {STATUS_OPTIONS.map((s) => (
-                            <option key={s} value={s}>
-                              {STATUS_LABEL[s]}
-                            </option>
-                          ))}
-                        </select>
+                          ariaLabel="Changer le statut"
+                          triggerClassName={STATUS_TRIGGER_CLASS[appt.status]}
+                          options={STATUS_OPTIONS.map((s) => ({
+                            value: s,
+                            label: STATUS_LABEL[s],
+                            dotClass: STATUS_DOT_CLASS[s],
+                          }))}
+                          onChange={(nextStatus) => void handleStatusChange(appt, nextStatus)}
+                        />
 
                         <button
                           type="button"
-                          onClick={() => void handleMove(appt)}
-                          className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-50"
+                          onClick={() => setMovingAppt(appt)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
                         >
-                          Déplacer
+                          <ClockIcon className="h-3 w-3" />
+                          <span>Déplacer</span>
                         </button>
 
                         <a
                           href={remindUrl(appt)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-100"
                         >
                           <MessageSquareIcon className="h-3 w-3 text-emerald-600" />
                           <span>{t('dashboard.remindByWhatsApp')}</span>
                         </a>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(appt)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100"
+                        >
+                          <span>Supprimer</span>
+                        </button>
                       </div>
                     </li>
                   ))}
@@ -500,6 +527,13 @@ export function AgendaPage() {
             )
           })}
         </div>
+      )}
+      {movingAppt && (
+        <RescheduleModal
+          appointment={movingAppt}
+          onClose={() => setMovingAppt(null)}
+          onSubmit={(newDate, newTime) => handleRescheduleSubmit(movingAppt, newDate, newTime)}
+        />
       )}
     </div>
   )

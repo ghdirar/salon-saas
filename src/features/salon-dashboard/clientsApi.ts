@@ -27,6 +27,11 @@ export async function updateClientNotes(clientId: string, notes: string): Promis
   if (error) throw error
 }
 
+export async function deleteClient(clientId: string): Promise<void> {
+  const { error } = await supabase.from('clients').delete().eq('id', clientId)
+  if (error) throw error
+}
+
 export async function listClientAppointments(clientId: string): Promise<ClientAppointment[]> {
   const { data, error } = await supabase
     .from('appointments')

@@ -57,6 +57,11 @@ export async function setAppointmentStaff(id: string, staffId: string): Promise<
   if (error) throw error
 }
 
+export async function deleteAppointment(id: string): Promise<void> {
+  const { error } = await supabase.from('appointments').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function rescheduleAppointment(
   id: string,
   startsAt: string,

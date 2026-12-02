@@ -14,7 +14,9 @@ import {
   UsersIcon,
 } from '../../components/Icons'
 import { buildWhatsAppLink } from '../../lib/whatsapp'
+import { getErrorMessage } from '../../lib/errors'
 import {
+  deleteClient,
   listClientAppointments,
   listClients,
   updateClientNotes,
@@ -61,6 +63,8 @@ export function ClientsPage() {
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesSaved, setNotesSaved] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function reload() {
     setClients(await listClients(salonId, search))
@@ -91,6 +95,25 @@ export function ClientsPage() {
       setTimeout(() => setNotesSaved(false), 2500)
     } finally {
       setSavingNotes(false)
+    }
+  }
+
+  async function handleDeleteClient() {
+    if (!selected) return
+    const confirmed = window.confirm(
+      `Supprimer définitivement la fiche de "${selected.name}" ?\n\nSon historique de rendez-vous sera aussi supprimé. Cette action est irréversible.`,
+    )
+    if (!confirmed) return
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteClient(selected.id)
+      setSelectedId(null)
+      await reload()
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -270,16 +293,32 @@ export function ClientsPage() {
                     </div>
                   </div>
 
-                  <a
-                    href={buildWhatsAppLink(selected.phone, `Bonjour ${selected.name},`)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-700"
-                  >
-                    <MessageSquareIcon className="h-4 w-4" />
-                    <span>{isRtl ? 'تواصل عبر واتساب' : 'Contacter sur WhatsApp'}</span>
-                  </a>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={buildWhatsAppLink(selected.phone, `Bonjour ${selected.name},`)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-700"
+                    >
+                      <MessageSquareIcon className="h-4 w-4" />
+                      <span>{isRtl ? 'تواصل عبر واتساب' : 'Contacter sur WhatsApp'}</span>
+                    </a>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteClient()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-xs font-bold text-rose-600 shadow-2xs transition hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <span>{isRtl ? 'حذف' : 'Supprimer'}</span>
+                    </button>
+                  </div>
                 </div>
+
+                {error && (
+                  <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                    {error}
+                  </p>
+                )}
 
                 {/* Mini Stats Row */}
                 <div className="mt-5 grid grid-cols-3 gap-3">
