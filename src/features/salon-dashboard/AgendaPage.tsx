@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ClockIcon, MessageSquareIcon, PlusIcon, UserIcon } from '../../components/Icons'
+import { ClockIcon, MessageSquareIcon, PlusIcon, TrashIcon, UserIcon } from '../../components/Icons'
 import { buildWhatsAppLink, renderMessageTemplate } from '../../lib/whatsapp'
-import { AgendaSelectMenu, RescheduleModal } from './AgendaControls'
+import { AgendaSelectMenu, DeleteAppointmentModal, RescheduleModal } from './AgendaControls'
 import {
   createManualAppointment,
   deleteAppointment,
@@ -89,6 +89,7 @@ export function AgendaPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [movingAppt, setMovingAppt] = useState<AgendaAppointment | null>(null)
+  const [deletingAppt, setDeletingAppt] = useState<AgendaAppointment | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [formStaffId, setFormStaffId] = useState('')
@@ -145,16 +146,15 @@ export function AgendaPage() {
     }
   }
 
-  async function handleDelete(appt: AgendaAppointment) {
-    const confirmed = window.confirm(
-      `Supprimer définitivement ce rendez-vous (${appt.client_name} — ${appt.service_name}) ?\n\nCette action est irréversible.`,
-    )
-    if (!confirmed) return
+  async function handleDeleteConfirm(appt: AgendaAppointment) {
     await deleteAppointment(appt.id)
     await reload()
   }
 
   async function handleRescheduleSubmit(appt: AgendaAppointment, newDate: string, newTime: string) {
+    // Opened synchronously, before any await, so the browser still treats
+    // it as a direct result of the user's click and doesn't block it.
+    window.open(rescheduledUrl(appt, newDate, newTime), '_blank', 'noopener')
     await rescheduleAppointment(appt.id, `${newDate}T${newTime}:00`, appt.duration_minutes)
     await reload()
   }
@@ -183,6 +183,20 @@ export function AgendaPage() {
     const message = renderMessageTemplate(
       defaultTemplateFor('confirmation'),
       appointmentPlaceholders(appt),
+    )
+    return buildWhatsAppLink(appt.client_phone, message)
+  }
+
+  function rescheduledUrl(appt: AgendaAppointment, newDate: string, newTime: string): string {
+    const newStartsAt = new Date(`${newDate}T${newTime}:00`)
+    const message = renderMessageTemplate(
+      'Bonjour {{client_name}}, votre rendez-vous chez {{salon_name}} a été déplacé au {{date}} à {{time}}.',
+      {
+        client_name: appt.client_name,
+        salon_name: salonName,
+        date: newStartsAt.toLocaleDateString('fr-FR'),
+        time: newStartsAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      },
     )
     return buildWhatsAppLink(appt.client_phone, message)
   }
@@ -523,9 +537,10 @@ export function AgendaPage() {
 
                           <button
                             type="button"
-                            onClick={() => void handleDelete(appt)}
+                            onClick={() => setDeletingAppt(appt)}
                             className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100"
                           >
+                            <TrashIcon className="h-3 w-3" />
                             <span>Supprimer</span>
                           </button>
                         </div>
@@ -630,9 +645,10 @@ export function AgendaPage() {
 
                         <button
                           type="button"
-                          onClick={() => void handleDelete(appt)}
+                          onClick={() => setDeletingAppt(appt)}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100"
                         >
+                          <TrashIcon className="h-3 w-3" />
                           <span>Supprimer</span>
                         </button>
                       </div>
@@ -688,6 +704,13 @@ export function AgendaPage() {
           appointment={movingAppt}
           onClose={() => setMovingAppt(null)}
           onSubmit={(newDate, newTime) => handleRescheduleSubmit(movingAppt, newDate, newTime)}
+        />
+      )}
+      {deletingAppt && (
+        <DeleteAppointmentModal
+          appointment={deletingAppt}
+          onClose={() => setDeletingAppt(null)}
+          onConfirm={() => handleDeleteConfirm(deletingAppt)}
         />
       )}
     </div>
