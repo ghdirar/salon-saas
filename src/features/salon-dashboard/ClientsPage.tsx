@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -10,11 +11,11 @@ import {
   PhoneIcon,
   SearchIcon,
   SparklesIcon,
+  TrashIcon,
   UserIcon,
   UsersIcon,
 } from '../../components/Icons'
 import { buildWhatsAppLink } from '../../lib/whatsapp'
-import { getErrorMessage } from '../../lib/errors'
 import {
   deleteClient,
   listClientAppointments,
@@ -63,8 +64,7 @@ export function ClientsPage() {
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesSaved, setNotesSaved] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
   async function reload() {
     setClients(await listClients(salonId, search))
@@ -98,23 +98,11 @@ export function ClientsPage() {
     }
   }
 
-  async function handleDeleteClient() {
+  async function handleConfirmDeleteClient() {
     if (!selected) return
-    const confirmed = window.confirm(
-      `Supprimer définitivement la fiche de "${selected.name}" ?\n\nSon historique de rendez-vous sera aussi supprimé. Cette action est irréversible.`,
-    )
-    if (!confirmed) return
-    setDeleting(true)
-    setError(null)
-    try {
-      await deleteClient(selected.id)
-      setSelectedId(null)
-      await reload()
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setDeleting(false)
-    }
+    await deleteClient(selected.id)
+    setSelectedId(null)
+    await reload()
   }
 
   const noShowClientsCount = useMemo(
@@ -305,20 +293,14 @@ export function ClientsPage() {
                     </a>
                     <button
                       type="button"
-                      disabled={deleting}
-                      onClick={() => void handleDeleteClient()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-xs font-bold text-rose-600 shadow-2xs transition hover:bg-rose-50 disabled:opacity-50"
+                      onClick={() => setConfirmDeleteOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-xs font-bold text-rose-600 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50"
                     >
+                      <TrashIcon className="h-3.5 w-3.5" />
                       <span>{isRtl ? 'حذف' : 'Supprimer'}</span>
                     </button>
                   </div>
                 </div>
-
-                {error && (
-                  <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
-                    {error}
-                  </p>
-                )}
 
                 {/* Mini Stats Row */}
                 <div className="mt-5 grid grid-cols-3 gap-3">
@@ -481,6 +463,45 @@ export function ClientsPage() {
           )}
         </div>
       </div>
+
+      {confirmDeleteOpen && selected && (
+        <ConfirmDeleteModal
+          dir={isRtl ? 'rtl' : 'ltr'}
+          title={isRtl ? 'حذف ملف الزبونة' : 'Supprimer la fiche cliente'}
+          subtitle={
+            isRtl ? 'هذا الإجراء نهائي ولا يمكن التراجع عنه' : 'Cette action est irréversible'
+          }
+          description={
+            isRtl
+              ? `هل أنتِ متأكدة من حذف ملف "${selected.name}" نهائياً؟ سيتم أيضاً حذف جميع مواعيدها المسجلة.`
+              : `Êtes-vous sûre de vouloir supprimer définitivement la fiche de "${selected.name}" ? Son historique de rendez-vous sera également supprimé.`
+          }
+          confirmLabel={isRtl ? 'حذف نهائياً' : 'Supprimer définitivement'}
+          cancelLabel={isRtl ? 'إلغاء' : 'Annuler'}
+          deletingLabel={isRtl ? 'جاري الحذف…' : 'Suppression…'}
+          onClose={() => setConfirmDeleteOpen(false)}
+          onConfirm={handleConfirmDeleteClient}
+          details={
+            <div className="flex items-center justify-between rounded-2xl border border-rose-100 bg-rose-50/40 p-4 text-xs">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-pink-500 text-sm font-extrabold text-white shadow-xs">
+                  {selected.name[0]?.toUpperCase() ?? 'C'}
+                </div>
+                <div>
+                  <div className="font-bold text-slate-900">{selected.name}</div>
+                  <div className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-slate-500">
+                    <PhoneIcon className="h-3 w-3 text-slate-400" />
+                    <span>{selected.phone}</span>
+                  </div>
+                </div>
+              </div>
+              <span className="rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                {history.length} {isRtl ? 'مواعيد' : 'RDV'}
+              </span>
+            </div>
+          }
+        />
+      )}
     </div>
   )
 }

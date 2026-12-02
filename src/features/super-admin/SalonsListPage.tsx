@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
-import { PlusIcon } from '../../components/Icons'
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
+import { PlusIcon, TrashIcon } from '../../components/Icons'
 import { getErrorMessage } from '../../lib/errors'
 import {
   assignSalonOwner,
@@ -20,7 +21,7 @@ export function SalonsListPage() {
   const [ownerEmailDrafts, setOwnerEmailDrafts] = useState<Record<string, string>>({})
   const [assignError, setAssignError] = useState<string | null>(null)
   const [assigningSalonId, setAssigningSalonId] = useState<string | null>(null)
-  const [deletingSalonId, setDeletingSalonId] = useState<string | null>(null)
+  const [confirmDeleteSalon, setConfirmDeleteSalon] = useState<Salon | null>(null)
 
   async function reload() {
     try {
@@ -41,21 +42,9 @@ export function SalonsListPage() {
     await reload()
   }
 
-  async function handleDelete(salon: Salon) {
-    const confirmed = window.confirm(
-      `Supprimer définitivement le salon "${salon.name}" ?\n\nCeci supprimera aussi ses services, son équipe, ses clientes et tous ses rendez-vous. Cette action est irréversible.`,
-    )
-    if (!confirmed) return
-    setAssignError(null)
-    setDeletingSalonId(salon.id)
-    try {
-      await deleteSalon(salon.id)
-      await reload()
-    } catch (err) {
-      setAssignError(getErrorMessage(err))
-    } finally {
-      setDeletingSalonId(null)
-    }
+  async function handleConfirmDeleteSalon(salon: Salon) {
+    await deleteSalon(salon.id)
+    await reload()
   }
 
   async function handleAssignOwner(event: FormEvent<HTMLFormElement>, salon: Salon) {
@@ -197,11 +186,11 @@ export function SalonsListPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDelete(salon)}
-                      disabled={deletingSalonId === salon.id}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 shadow-2xs hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                      onClick={() => setConfirmDeleteSalon(salon)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100"
                     >
-                      Supprimer
+                      <TrashIcon className="h-3 w-3" />
+                      <span>Supprimer</span>
                     </button>
                   </div>
                 </td>
@@ -210,6 +199,28 @@ export function SalonsListPage() {
           </tbody>
         </table>
       </div>
+
+      {confirmDeleteSalon && (
+        <ConfirmDeleteModal
+          title="Supprimer le salon"
+          description={`Êtes-vous sûr de vouloir supprimer définitivement le salon "${confirmDeleteSalon.name}" ? Ceci supprimera aussi ses services, son équipe, ses clientes et tous ses rendez-vous.`}
+          onClose={() => setConfirmDeleteSalon(null)}
+          onConfirm={() => handleConfirmDeleteSalon(confirmDeleteSalon)}
+          details={
+            <div className="flex items-center justify-between rounded-2xl border border-rose-100 bg-rose-50/40 p-4 text-xs">
+              <div>
+                <div className="font-bold text-slate-900">{confirmDeleteSalon.name}</div>
+                <code className="mt-0.5 inline-block text-[11px] text-slate-500">
+                  /s/{confirmDeleteSalon.slug}
+                </code>
+              </div>
+              <span className="rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                {confirmDeleteSalon.status}
+              </span>
+            </div>
+          }
+        />
+      )}
     </div>
   )
 }

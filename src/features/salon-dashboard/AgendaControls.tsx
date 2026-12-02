@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -378,4 +379,55 @@ export function RescheduleModal({ appointment, onClose, onSubmit }: RescheduleMo
   )
 
   return typeof document !== 'undefined' ? createPortal(modal, document.body) : null
+}
+
+interface DeleteAppointmentModalProps {
+  appointment: AgendaAppointment
+  onClose: () => void
+  onConfirm: () => Promise<void>
+}
+
+export function DeleteAppointmentModal({
+  appointment,
+  onClose,
+  onConfirm,
+}: DeleteAppointmentModalProps) {
+  return (
+    <ConfirmDeleteModal
+      title="Supprimer le rendez-vous"
+      description="Êtes-vous sûre de vouloir supprimer définitivement ce rendez-vous de l'agenda ?"
+      onClose={onClose}
+      onConfirm={onConfirm}
+      details={
+        <div className="rounded-2xl border border-rose-100 bg-rose-50/40 p-4 text-xs">
+          <div className="flex items-center justify-between font-bold text-slate-900">
+            <span className="inline-flex items-center gap-1.5">
+              <ScissorsIcon className="h-3.5 w-3.5 text-rose-600" />
+              {appointment.service_name}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+              <ClockIcon className="h-3 w-3" />
+              {appointment.starts_at.slice(11, 16)}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+              <UserIcon className="h-3.5 w-3.5 text-slate-400" />
+              {appointment.client_name}
+            </span>
+            <span>·</span>
+            <span>
+              {new Date(appointment.starts_at).toLocaleDateString('fr-FR', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+            </span>
+            <span>·</span>
+            <span>{appointment.staff_name}</span>
+          </div>
+        </div>
+      }
+    />
+  )
 }
