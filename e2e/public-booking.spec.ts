@@ -7,8 +7,9 @@ const COUPE_FEMME_SERVICE_ID = '21000000-0000-0000-0000-000000000001'
 test('a client can book an appointment and then cancel it', async ({ page }) => {
   await page.goto('/s/salon-elegance')
 
-  // Step 1: choose a service.
+  // Step 1: choose a service (now a multi-select — toggle it, then continue).
   await page.getByTestId(`service-${COUPE_FEMME_SERVICE_ID}`).click()
+  await page.getByTestId('services-continue').click()
 
   // Step 2: no staff preference.
   await page.getByTestId('staff-any').click()

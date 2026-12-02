@@ -484,7 +484,12 @@ export function AgendaPage() {
                           </span>
                         </div>
 
-                        <div className="mt-1 font-semibold text-slate-800">{appt.service_name}</div>
+                        <div className="mt-1 flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-800">{appt.service_name}</span>
+                          <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+                            {appt.total_price_da} DA
+                          </span>
+                        </div>
                         <div className="text-slate-500 flex items-center gap-1 mt-0.5">
                           <UserIcon className="h-3 w-3" />
                           <span>{appt.client_name}</span>
@@ -594,7 +599,12 @@ export function AgendaPage() {
                         </span>
                       </div>
 
-                      <div className="mt-1 font-semibold text-slate-800">{appt.service_name}</div>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-800">{appt.service_name}</span>
+                        <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+                          {appt.total_price_da} DA
+                        </span>
+                      </div>
                       <div className="text-slate-500 flex items-center gap-1 mt-0.5">
                         <UserIcon className="h-3 w-3" />
                         <span>{appt.client_name}</span>

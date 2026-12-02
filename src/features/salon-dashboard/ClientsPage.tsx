@@ -416,13 +416,19 @@ export function ClientsPage() {
                           </div>
                         </div>
 
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                            STATUS_BADGE[h.status] ?? 'bg-slate-100 text-slate-700 border-slate-200'
-                          }`}
-                        >
-                          {STATUS_LABEL[h.status] ?? h.status}
-                        </span>
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                              STATUS_BADGE[h.status] ??
+                              'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {STATUS_LABEL[h.status] ?? h.status}
+                          </span>
+                          <span className="text-[11px] font-bold text-slate-700">
+                            {h.total_price_da} DA
+                          </span>
+                        </div>
                       </div>
                     ))}
                     {history.length === 0 && (

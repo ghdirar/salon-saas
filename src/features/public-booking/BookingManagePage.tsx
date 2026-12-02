@@ -78,9 +78,12 @@ export function BookingManagePage() {
   useEffect(() => {
     if (mode !== 'reschedule' || !salon || !booking) return
     setSlotsLoading(true)
+    const serviceIds = booking.services
+      .map((bs) => salon.services.find((s) => s.name === bs.name)?.id)
+      .filter((id): id is string => Boolean(id))
     getAvailableSlots({
       salonId: salon.id,
-      serviceId: salon.services.find((s) => s.name === booking.service_name)?.id ?? '',
+      serviceIds,
       date,
     })
       .then(setSlots)
@@ -177,18 +180,31 @@ export function BookingManagePage() {
         <div className="glass-card rounded-3xl p-6 shadow-xl shadow-slate-200/50 sm:p-7">
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <div className="text-lg font-extrabold text-slate-900">{booking.service_name}</div>
+              <div className="text-lg font-extrabold text-slate-900">
+                {booking.services.map((s) => s.name).join(' + ')}
+              </div>
               <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
                 <UserIcon className="h-3.5 w-3.5" style={{ color: primaryColor }} />
                 <span>{booking.staff_name}</span>
               </div>
             </div>
-            <span
-              data-testid="booking-status"
-              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${STATUS_STYLES[booking.status]}`}
-            >
-              {t(STATUS_KEY[booking.status])}
-            </span>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <span
+                data-testid="booking-status"
+                className={`rounded-full border px-3 py-1 text-xs font-bold ${STATUS_STYLES[booking.status]}`}
+              >
+                {t(STATUS_KEY[booking.status])}
+              </span>
+              <span
+                className="rounded-lg px-2.5 py-1 text-xs font-extrabold"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                  color: primaryColor,
+                }}
+              >
+                {booking.total_price_da} DA
+              </span>
+            </div>
           </div>
 
           <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-slate-50/90 p-3.5 text-sm text-slate-700">

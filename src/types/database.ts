@@ -29,6 +29,7 @@ export type Database = {
           client_id: string
           created_at: string
           ends_at: string
+          extra_service_ids: string[]
           id: string
           salon_id: string
           service_id: string
@@ -44,6 +45,7 @@ export type Database = {
           client_id: string
           created_at?: string
           ends_at: string
+          extra_service_ids?: string[]
           id?: string
           salon_id: string
           service_id: string
@@ -58,6 +60,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           ends_at?: string
+          extra_service_ids?: string[]
           id?: string
           salon_id?: string
           service_id?: string
@@ -623,7 +626,7 @@ export type Database = {
           p_client_phone: string
           p_date: string
           p_honeypot?: string
-          p_service_id: string
+          p_service_ids: string[]
           p_slot_start: string
           p_slug: string
           p_staff_id?: string
@@ -665,6 +668,14 @@ export type Database = {
       }
       get_available_slots: {
         Args: { p_date: string; p_salon_id: string; p_service_id: string; p_staff_id?: string }
+        Returns: {
+          slot_end: string
+          slot_start: string
+          staff_id: string
+        }[]
+      }
+      get_available_slots_multi: {
+        Args: { p_date: string; p_salon_id: string; p_service_ids: string[]; p_staff_id?: string }
         Returns: {
           slot_end: string
           slot_start: string

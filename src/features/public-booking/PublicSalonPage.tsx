@@ -66,7 +66,7 @@ export function PublicSalonPage() {
   const [salon, setSalon] = useState<PublicSalon | null | undefined>(undefined)
   const [step, setStep] = useState<Step>(1)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
-  const [serviceId, setServiceId] = useState<string | null>(null)
+  const [serviceIds, setServiceIds] = useState<string[]>([])
   const [staffId, setStaffId] = useState<string | null>(null) // null = "peu importe"
   const [todayWeekday] = useState(() => new Date().getDay())
   const [date, setDate] = useState(todayIsoDate)
@@ -79,9 +79,11 @@ export function PublicSalonPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
-  const [confirmation, setConfirmation] = useState<{ status: string; cancelToken: string } | null>(
-    null,
-  )
+  const [confirmation, setConfirmation] = useState<{
+    status: string
+    cancelToken: string
+    totalPriceDa: number
+  } | null>(null)
 
   useEffect(() => {
     if (!slug) return
@@ -90,10 +92,26 @@ export function PublicSalonPage() {
       .catch(() => setSalon(null))
   }, [slug])
 
-  const service = useMemo<PublicService | null>(
-    () => salon?.services.find((s) => s.id === serviceId) ?? null,
-    [salon, serviceId],
+  const selectedServices = useMemo<PublicService[]>(
+    () => salon?.services.filter((s) => serviceIds.includes(s.id)) ?? [],
+    [salon, serviceIds],
   )
+  const totalPriceDa = useMemo(
+    () => selectedServices.reduce((sum, s) => sum + s.price_da, 0),
+    [selectedServices],
+  )
+  const totalDurationMinutes = useMemo(
+    () => selectedServices.reduce((sum, s) => sum + s.duration_minutes, 0),
+    [selectedServices],
+  )
+  const serviceNames = useMemo(
+    () => selectedServices.map((s) => s.name).join(' + '),
+    [selectedServices],
+  )
+
+  function toggleService(id: string) {
+    setServiceIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
 
   const categories = useMemo(() => {
     if (!salon) return []
@@ -116,8 +134,8 @@ export function PublicSalonPage() {
   )
 
   const eligibleStaff = useMemo(
-    () => salon?.staff.filter((s) => !serviceId || s.service_ids.includes(serviceId)) ?? [],
-    [salon, serviceId],
+    () => salon?.staff.filter((s) => serviceIds.every((id) => s.service_ids.includes(id))) ?? [],
+    [salon, serviceIds],
   )
 
   const uniqueSlots = useMemo(
@@ -126,19 +144,19 @@ export function PublicSalonPage() {
   )
 
   useEffect(() => {
-    if (step !== 3 || !salon || !serviceId) return
+    if (step !== 3 || !salon || serviceIds.length === 0) return
     setSlotsLoading(true)
     setSelectedSlot(null)
     getAvailableSlots({
       salonId: salon.id,
-      serviceId,
+      serviceIds,
       date,
       staffId: staffId ?? undefined,
     })
       .then(setSlots)
       .catch(() => setSlots([]))
       .finally(() => setSlotsLoading(false))
-  }, [step, salon, serviceId, staffId, date])
+  }, [step, salon, serviceIds, staffId, date])
 
   if (salon === undefined) {
     return (
@@ -178,7 +196,7 @@ export function PublicSalonPage() {
   const isTodayOpen = Boolean(todayHours && !todayHours.is_closed)
 
   async function handleConfirm() {
-    if (!slug || !serviceId || !selectedSlot) return
+    if (!slug || serviceIds.length === 0 || !selectedSlot) return
     if (!name.trim()) {
       setError(t('booking.nameRequired'))
       return
@@ -192,7 +210,7 @@ export function PublicSalonPage() {
     try {
       const result = await createPublicBooking({
         slug,
-        serviceId,
+        serviceIds,
         date,
         slotStart: selectedSlot.slot_start,
         clientName: name,
@@ -200,7 +218,11 @@ export function PublicSalonPage() {
         staffId: staffId ?? undefined,
         honeypot,
       })
-      setConfirmation({ status: result.status, cancelToken: result.cancel_token })
+      setConfirmation({
+        status: result.status,
+        cancelToken: result.cancel_token,
+        totalPriceDa: result.total_price_da,
+      })
     } catch (err) {
       const message = getErrorMessage(err)
       setError(
@@ -274,19 +296,17 @@ export function PublicSalonPage() {
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       {salon.name}
                     </div>
-                    <div className="mt-0.5 text-lg font-bold text-slate-900">{service?.name}</div>
+                    <div className="mt-0.5 text-lg font-bold text-slate-900">{serviceNames}</div>
                   </div>
-                  {service && (
-                    <span
-                      className="rounded-xl px-3 py-1.5 text-sm font-extrabold"
-                      style={{
-                        backgroundColor: 'color-mix(in srgb, var(--salon-primary) 12%, white)',
-                        color: primaryColor,
-                      }}
-                    >
-                      {service.price_da} DA
-                    </span>
-                  )}
+                  <span
+                    className="rounded-xl px-3 py-1.5 text-sm font-extrabold"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                      color: primaryColor,
+                    }}
+                  >
+                    {confirmation.totalPriceDa} DA
+                  </span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-2.5 text-xs text-slate-600 sm:grid-cols-2">
@@ -301,7 +321,7 @@ export function PublicSalonPage() {
                       <ClockIcon className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
                       <span className="font-bold text-slate-900">
                         {formatTime(selectedSlot.slot_start, salon.timezone)}
-                        {service ? ` · ${service.duration_minutes} ${t('booking.minutes')}` : ''}
+                        {` · ${totalDurationMinutes} ${t('booking.minutes')}`}
                       </span>
                     </div>
                   )}
@@ -685,67 +705,112 @@ export function PublicSalonPage() {
                     </div>
                   )}
 
-                  <ul className="flex flex-col gap-3">
-                    {filteredServices.map((s, idx) => (
-                      <li
-                        key={s.id}
-                        className="animate-card-in"
-                        style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
-                      >
-                        <button
-                          type="button"
-                          data-testid={`service-${s.id}`}
-                          onClick={() => {
-                            setServiceId(s.id)
-                            setStaffId(null)
-                            setStep(2)
-                          }}
-                          className="card-hover group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-start shadow-2xs transition hover:border-slate-300"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div
-                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105"
-                              style={{
-                                backgroundColor:
-                                  'color-mix(in srgb, var(--salon-primary) 12%, white)',
-                                color: primaryColor,
-                              }}
-                            >
-                              <ScissorsIcon className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <div className="text-sm font-bold text-slate-900 sm:text-base">
-                                {s.name}
-                              </div>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                                {s.category && (
-                                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                                    {s.category}
-                                  </span>
-                                )}
-                                <span className="inline-flex items-center gap-1">
-                                  <ClockIcon className="h-3 w-3 text-slate-400" />
-                                  {s.duration_minutes} {t('booking.minutes')}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+                  <p className="mb-3 text-xs font-semibold text-slate-500">
+                    {isRtl
+                      ? 'يمكنك اختيار عدة خدمات معاً'
+                      : 'Vous pouvez sélectionner plusieurs prestations'}
+                  </p>
 
-                          <div className="flex items-center gap-3 text-end">
-                            <div>
-                              <div className="text-base font-extrabold text-slate-900">
-                                {s.price_da}{' '}
-                                <span className="text-xs font-semibold text-slate-500">DA</span>
+                  <ul className="flex flex-col gap-3">
+                    {filteredServices.map((s, idx) => {
+                      const isSelected = serviceIds.includes(s.id)
+                      return (
+                        <li
+                          key={s.id}
+                          className="animate-card-in"
+                          style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                        >
+                          <button
+                            type="button"
+                            data-testid={`service-${s.id}`}
+                            onClick={() => toggleService(s.id)}
+                            className={`card-hover group flex w-full items-center justify-between rounded-2xl border bg-white/95 p-4 text-start shadow-2xs transition ${
+                              isSelected ? 'border-2' : 'border-slate-200/80 hover:border-slate-300'
+                            }`}
+                            style={isSelected ? { borderColor: primaryColor } : undefined}
+                          >
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-all ${
+                                  isSelected ? 'text-white' : 'border-slate-300 bg-white'
+                                }`}
+                                style={
+                                  isSelected
+                                    ? { backgroundColor: primaryColor, borderColor: primaryColor }
+                                    : undefined
+                                }
+                              >
+                                {isSelected && <CheckIcon className="h-4 w-4" />}
+                              </div>
+                              <div
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105"
+                                style={{
+                                  backgroundColor:
+                                    'color-mix(in srgb, var(--salon-primary) 12%, white)',
+                                  color: primaryColor,
+                                }}
+                              >
+                                <ScissorsIcon className="h-5 w-5" />
+                              </div>
+                              <div>
+                                <div className="text-sm font-bold text-slate-900 sm:text-base">
+                                  {s.name}
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                  {s.category && (
+                                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                      {s.category}
+                                    </span>
+                                  )}
+                                  <span className="inline-flex items-center gap-1">
+                                    <ClockIcon className="h-3 w-3 text-slate-400" />
+                                    {s.duration_minutes} {t('booking.minutes')}
+                                  </span>
+                                </div>
                               </div>
                             </div>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all group-hover:translate-x-0.5">
-                              <ChevronRightIcon className="h-4 w-4 transition-colors group-hover:text-slate-900 rtl:rotate-180" />
+
+                            <div className="text-base font-extrabold text-slate-900">
+                              {s.price_da}{' '}
+                              <span className="text-xs font-semibold text-slate-500">DA</span>
                             </div>
-                          </div>
-                        </button>
-                      </li>
-                    ))}
+                          </button>
+                        </li>
+                      )
+                    })}
                   </ul>
+
+                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                    <div className="text-xs text-slate-600">
+                      {serviceIds.length > 0 ? (
+                        <>
+                          <span className="font-bold text-slate-900">{totalPriceDa} DA</span>
+                          <span className="text-slate-400">
+                            {' '}
+                            · {totalDurationMinutes} {t('booking.minutes')}
+                          </span>
+                        </>
+                      ) : isRtl ? (
+                        'لم يتم اختيار أي خدمة بعد'
+                      ) : (
+                        'Aucune prestation sélectionnée'
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="services-continue"
+                      disabled={serviceIds.length === 0}
+                      onClick={() => {
+                        setStaffId(null)
+                        setStep(2)
+                      }}
+                      style={{ backgroundColor: primaryColor }}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:opacity-95 disabled:opacity-40"
+                    >
+                      <span>{isRtl ? 'متابعة' : 'Continuer'}</span>
+                      <ChevronRightIcon className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </button>
+                  </div>
                 </section>
               )}
 
@@ -855,9 +920,9 @@ export function PublicSalonPage() {
                     <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
                       {t('booking.step3Title')}
                     </h2>
-                    {service && (
+                    {selectedServices.length > 0 && (
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {service.name} · {service.duration_minutes} {t('booking.minutes')}
+                        {serviceNames} · {totalDurationMinutes} {t('booking.minutes')}
                       </p>
                     )}
                   </div>
@@ -968,7 +1033,7 @@ export function PublicSalonPage() {
               )}
 
               {/* STEP 4: Client Details */}
-              {step === 4 && selectedSlot && service && (
+              {step === 4 && selectedSlot && selectedServices.length > 0 && (
                 <section key="step-4" className="animate-fade-in-up">
                   <div className="mb-5">
                     <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
@@ -982,7 +1047,7 @@ export function PublicSalonPage() {
                       }}
                     >
                       <ScissorsIcon className="h-3.5 w-3.5" />
-                      <span>{service.name}</span>
+                      <span>{serviceNames}</span>
                       <span>·</span>
                       <CalendarIcon className="h-3.5 w-3.5" />
                       <span className="capitalize">{formatReadableDate(date, i18n.language)}</span>
@@ -1112,30 +1177,39 @@ export function PublicSalonPage() {
                     <div
                       className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
                       style={{
-                        backgroundColor: service
-                          ? 'color-mix(in srgb, var(--salon-primary) 14%, white)'
-                          : '#f1f5f9',
-                        color: service ? primaryColor : '#94a3b8',
+                        backgroundColor:
+                          selectedServices.length > 0
+                            ? 'color-mix(in srgb, var(--salon-primary) 14%, white)'
+                            : '#f1f5f9',
+                        color: selectedServices.length > 0 ? primaryColor : '#94a3b8',
                       }}
                     >
                       <ScissorsIcon className="h-3.5 w-3.5" />
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">
-                        {isRtl ? 'الخدمة' : 'Prestation'}
+                        {isRtl
+                          ? 'الخدمة'
+                          : selectedServices.length > 1
+                            ? 'Prestations'
+                            : 'Prestation'}
                       </div>
                       <div className="font-bold text-slate-800">
-                        {service ? service.name : isRtl ? 'لم يتم الاختيار' : 'À sélectionner'}
+                        {selectedServices.length > 0
+                          ? serviceNames
+                          : isRtl
+                            ? 'لم يتم الاختيار'
+                            : 'À sélectionner'}
                       </div>
-                      {service && (
+                      {selectedServices.length > 0 && (
                         <div className="text-[11px] text-slate-500">
-                          {service.duration_minutes} {t('booking.minutes')}
+                          {totalDurationMinutes} {t('booking.minutes')}
                         </div>
                       )}
                     </div>
                   </div>
-                  {service && (
-                    <span className="font-extrabold text-slate-900">{service.price_da} DA</span>
+                  {selectedServices.length > 0 && (
+                    <span className="font-extrabold text-slate-900">{totalPriceDa} DA</span>
                   )}
                 </div>
 

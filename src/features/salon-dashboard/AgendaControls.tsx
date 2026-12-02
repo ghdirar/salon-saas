@@ -268,8 +268,13 @@ export function RescheduleModal({ appointment, onClose, onSubmit }: RescheduleMo
                 <ScissorsIcon className="h-3.5 w-3.5 text-violet-600" />
                 {appointment.service_name}
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-violet-700 border border-slate-200">
-                {appointment.duration_minutes} min
+              <span className="flex items-center gap-1.5">
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-violet-700 border border-slate-200">
+                  {appointment.duration_minutes} min
+                </span>
+                <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-bold text-violet-800">
+                  {appointment.total_price_da} DA
+                </span>
               </span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
@@ -425,6 +430,8 @@ export function DeleteAppointmentModal({
             </span>
             <span>·</span>
             <span>{appointment.staff_name}</span>
+            <span>·</span>
+            <span className="font-bold text-slate-800">{appointment.total_price_da} DA</span>
           </div>
         </div>
       }

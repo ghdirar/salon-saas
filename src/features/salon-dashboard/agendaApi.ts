@@ -10,35 +10,76 @@ export interface AgendaAppointment {
   status: AppointmentStatus
   staff_id: string
   staff_name: string
+  /** Every service on this appointment, joined with " + " (e.g. "Brushing + Coupe femme"). */
   service_name: string
+  /** Sum of all the appointment's services' durations. */
   duration_minutes: number
+  /** Sum of all the appointment's services' prices. */
+  total_price_da: number
   client_name: string
   client_phone: string
 }
 
+type AppointmentRow = {
+  id: string
+  starts_at: string
+  ends_at: string
+  status: AppointmentStatus
+  staff_id: string
+  extra_service_ids: string[] | null
+  staff: { display_name: string } | null
+  services: { name: string; duration_minutes: number; price_da: number } | null
+  clients: { name: string; phone: string } | null
+}
+
+async function mapAppointmentRows(rows: AppointmentRow[]): Promise<AgendaAppointment[]> {
+  const extraIds = Array.from(new Set(rows.flatMap((r) => r.extra_service_ids ?? [])))
+  let extraServices: Record<string, { name: string; duration_minutes: number; price_da: number }> =
+    {}
+  if (extraIds.length > 0) {
+    const { data, error } = await supabase
+      .from('services')
+      .select('id, name, duration_minutes, price_da')
+      .in('id', extraIds)
+    if (error) throw error
+    extraServices = Object.fromEntries(data.map((s) => [s.id, s]))
+  }
+
+  return rows.map((row) => {
+    const primary = row.services
+    const extras = (row.extra_service_ids ?? []).map((id) => extraServices[id]).filter(Boolean) as {
+      name: string
+      duration_minutes: number
+      price_da: number
+    }[]
+    const all = primary ? [primary, ...extras] : extras
+    return {
+      id: row.id,
+      starts_at: row.starts_at,
+      ends_at: row.ends_at,
+      status: row.status,
+      staff_id: row.staff_id,
+      staff_name: row.staff?.display_name ?? '—',
+      service_name: all.length > 0 ? all.map((s) => s.name).join(' + ') : '—',
+      duration_minutes: all.reduce((sum, s) => sum + s.duration_minutes, 0),
+      total_price_da: all.reduce((sum, s) => sum + s.price_da, 0),
+      client_name: row.clients?.name ?? '—',
+      client_phone: row.clients?.phone ?? '',
+    }
+  })
+}
+
+const APPOINTMENT_SELECT =
+  'id, starts_at, ends_at, status, staff_id, extra_service_ids, staff(display_name), services(name, duration_minutes, price_da), clients(name, phone)'
+
 export async function listAllAppointments(salonId: string): Promise<AgendaAppointment[]> {
   const { data, error } = await supabase
     .from('appointments')
-    .select(
-      'id, starts_at, ends_at, status, staff_id, staff(display_name), services(name, duration_minutes), clients(name, phone)',
-    )
+    .select(APPOINTMENT_SELECT)
     .eq('salon_id', salonId)
     .order('starts_at')
   if (error) throw error
-
-  return data.map((row) => ({
-    id: row.id,
-    starts_at: row.starts_at,
-    ends_at: row.ends_at,
-    status: row.status,
-    staff_id: row.staff_id,
-    staff_name: (row.staff as unknown as { display_name: string } | null)?.display_name ?? '—',
-    service_name: (row.services as unknown as { name: string } | null)?.name ?? '—',
-    duration_minutes:
-      (row.services as unknown as { duration_minutes: number } | null)?.duration_minutes ?? 0,
-    client_name: (row.clients as unknown as { name: string } | null)?.name ?? '—',
-    client_phone: (row.clients as unknown as { phone: string } | null)?.phone ?? '',
-  }))
+  return mapAppointmentRows(data as unknown as AppointmentRow[])
 }
 
 export async function listAppointmentsInRange(
@@ -48,28 +89,13 @@ export async function listAppointmentsInRange(
 ): Promise<AgendaAppointment[]> {
   const { data, error } = await supabase
     .from('appointments')
-    .select(
-      'id, starts_at, ends_at, status, staff_id, staff(display_name), services(name, duration_minutes), clients(name, phone)',
-    )
+    .select(APPOINTMENT_SELECT)
     .eq('salon_id', salonId)
     .gte('starts_at', startIso)
     .lt('starts_at', endIso)
     .order('starts_at')
   if (error) throw error
-
-  return data.map((row) => ({
-    id: row.id,
-    starts_at: row.starts_at,
-    ends_at: row.ends_at,
-    status: row.status,
-    staff_id: row.staff_id,
-    staff_name: (row.staff as unknown as { display_name: string } | null)?.display_name ?? '—',
-    service_name: (row.services as unknown as { name: string } | null)?.name ?? '—',
-    duration_minutes:
-      (row.services as unknown as { duration_minutes: number } | null)?.duration_minutes ?? 0,
-    client_name: (row.clients as unknown as { name: string } | null)?.name ?? '—',
-    client_phone: (row.clients as unknown as { phone: string } | null)?.phone ?? '',
-  }))
+  return mapAppointmentRows(data as unknown as AppointmentRow[])
 }
 
 export async function setAppointmentStatus(id: string, status: AppointmentStatus): Promise<void> {

@@ -45,11 +45,17 @@ export interface AvailableSlot {
   slot_end: string
 }
 
+export interface BookingServiceLine {
+  name: string
+  price_da: number
+}
+
 export interface BookingDetails {
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'
   starts_at: string
   ends_at: string
-  service_name: string
+  services: BookingServiceLine[]
+  total_price_da: number
   staff_name: string
   salon_name: string
   salon_slug: string
@@ -65,13 +71,13 @@ export async function getPublicSalon(slug: string): Promise<PublicSalon | null> 
 
 export async function getAvailableSlots(params: {
   salonId: string
-  serviceId: string
+  serviceIds: string[]
   date: string
   staffId?: string
 }): Promise<AvailableSlot[]> {
-  const { data, error } = await supabase.rpc('get_available_slots', {
+  const { data, error } = await supabase.rpc('get_available_slots_multi', {
     p_salon_id: params.salonId,
-    p_service_id: params.serviceId,
+    p_service_ids: params.serviceIds,
     p_date: params.date,
     p_staff_id: params.staffId ?? undefined,
   })
@@ -81,7 +87,7 @@ export async function getAvailableSlots(params: {
 
 export async function createPublicBooking(params: {
   slug: string
-  serviceId: string
+  serviceIds: string[]
   date: string
   slotStart: string
   clientName: string
@@ -94,10 +100,11 @@ export async function createPublicBooking(params: {
   starts_at: string
   ends_at: string
   cancel_token: string
+  total_price_da: number
 }> {
   const { data, error } = await supabase.rpc('create_public_booking', {
     p_slug: params.slug,
-    p_service_id: params.serviceId,
+    p_service_ids: params.serviceIds,
     p_date: params.date,
     p_slot_start: params.slotStart,
     p_client_name: params.clientName,
@@ -112,6 +119,7 @@ export async function createPublicBooking(params: {
     starts_at: string
     ends_at: string
     cancel_token: string
+    total_price_da: number
   }
 }
 

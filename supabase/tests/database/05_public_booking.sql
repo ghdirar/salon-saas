@@ -5,7 +5,12 @@ begin;
 select plan(17);
 
 -- Fixtures: salon-a (from 00_setup.sql) gets opening hours, a staff member
--- and working hours on 2027-01-04 (a Monday), same as 04_slots.sql.
+-- and working hours on 2027-01-04 (a Monday), same as 04_slots.sql. Explicit
+-- "automatic" confirmation mode so this file's auto-confirm assertion is
+-- independent of the column's own default (new salons default to "manual").
+update public.salons set confirmation_mode = 'automatic'
+where id = '00000000-0000-0000-0000-0000000a0001';
+
 insert into public.salon_opening_hours (salon_id, weekday, is_closed, open_time, close_time)
 values ('00000000-0000-0000-0000-0000000a0001', 1, false, '09:00', '18:00');
 
@@ -38,7 +43,7 @@ select is(
 
 select throws_ok(
   $$ select public.create_public_booking(
-       'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+       'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
        '2027-01-04T09:00:00+00', 'Bot', '0550000099',
        null, 'filled-by-a-bot'
      ) $$,
@@ -49,7 +54,7 @@ select throws_ok(
 
 select throws_ok(
   $$ select public.create_public_booking(
-       'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+       'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
        '2027-01-04T09:00:00+00', 'Client Test', 'not-a-phone-number'
      ) $$,
   'P0001',
@@ -60,7 +65,7 @@ select throws_ok(
 select ok(
   (
     public.create_public_booking(
-      'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+      'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
       '2027-01-04T09:00:00+00', 'Client Un', '0550000001'
     ) ->> 'status'
   ) = 'confirmed',
@@ -69,7 +74,7 @@ select ok(
 
 select throws_ok(
   $$ select public.create_public_booking(
-       'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+       'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
        '2027-01-04T09:00:00+00', 'Client Un', '0550000001'
      ) $$,
   'P0002',
@@ -81,28 +86,28 @@ select throws_ok(
 -- same phone number should be refused a 4th.
 select ok(
   (public.create_public_booking(
-    'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+    'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
     '2027-01-04T09:30:00+00', 'Client Deux', '0550000002'
   ) ->> 'status') is not null,
   'spam-guard fixture booking 1/3 for the same phone number succeeds'
 );
 select ok(
   (public.create_public_booking(
-    'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+    'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
     '2027-01-04T10:00:00+00', 'Client Deux', '0550000002'
   ) ->> 'status') is not null,
   'spam-guard fixture booking 2/3 for the same phone number succeeds'
 );
 select ok(
   (public.create_public_booking(
-    'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+    'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
     '2027-01-04T10:30:00+00', 'Client Deux', '0550000002'
   ) ->> 'status') is not null,
   'spam-guard fixture booking 3/3 for the same phone number succeeds'
 );
 select throws_ok(
   $$ select public.create_public_booking(
-       'salon-a', '00000000-0000-0000-0000-00000a0a0001', '2027-01-04',
+       'salon-a', array['00000000-0000-0000-0000-00000a0a0001']::uuid[], '2027-01-04',
        '2027-01-04T11:00:00+00', 'Client Deux', '0550000002'
      ) $$,
   'P0003',
@@ -114,7 +119,7 @@ select throws_ok(
 
 select ok(
   (
-    select (public.get_booking_by_token(a.cancel_token) ->> 'service_name') = 'Coupe A'
+    select (public.get_booking_by_token(a.cancel_token) -> 'services' -> 0 ->> 'name') = 'Coupe A'
     from public.appointments a
     where a.starts_at = '2027-01-04T09:00:00+00'
   ),
