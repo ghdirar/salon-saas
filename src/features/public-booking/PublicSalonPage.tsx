@@ -240,12 +240,24 @@ export function PublicSalonPage() {
         >
           <div className="glass-card overflow-hidden rounded-3xl shadow-2xl shadow-slate-300/40">
             {/* Top celebratory banner */}
-            <div className="bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 px-6 py-8 text-center text-white">
+            <div
+              className={`px-6 py-8 text-center text-white ${
+                confirmation.status === 'confirmed'
+                  ? 'bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600'
+                  : 'bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600'
+              }`}
+            >
               <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-md ring-1 ring-white/30 animate-subtle-bounce">
-                <CheckCircle2Icon className="h-9 w-9 text-white" />
+                {confirmation.status === 'confirmed' ? (
+                  <CheckCircle2Icon className="h-9 w-9 text-white" />
+                ) : (
+                  <ClockIcon className="h-9 w-9 text-white" />
+                )}
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight">
-                {t('booking.confirmedTitle')}
+                {confirmation.status === 'confirmed'
+                  ? t('booking.confirmedTitle')
+                  : t('booking.pendingTitle')}
               </h1>
               <p className="mt-1.5 text-sm text-emerald-50">
                 {confirmation.status === 'confirmed'

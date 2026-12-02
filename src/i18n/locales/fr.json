@@ -19,6 +19,7 @@
     "phone": "Téléphone",
     "confirmBooking": "Confirmer le rendez-vous",
     "confirmedTitle": "Rendez-vous confirmé",
+    "pendingTitle": "Rendez-vous enregistré",
     "noSlots": "Aucun créneau disponible pour ce jour",
     "cancelBooking": "Annuler le rendez-vous",
     "rescheduleBooking": "Déplacer le rendez-vous",

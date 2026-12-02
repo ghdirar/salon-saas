@@ -19,6 +19,7 @@
     "phone": "الهاتف",
     "confirmBooking": "تأكيد الموعد",
     "confirmedTitle": "تم تأكيد الموعد",
+    "pendingTitle": "تم تسجيل الموعد",
     "noSlots": "لا توجد مواعيد متاحة لهذا اليوم",
     "cancelBooking": "إلغاء الموعد",
     "rescheduleBooking": "تغيير موعد الحجز",
