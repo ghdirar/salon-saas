@@ -19,3 +19,19 @@ export function buildWhatsAppLink(phone: string, message: string): string {
   const digits = toWhatsAppDigits(phone)
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
+
+/**
+ * Opens a WhatsApp link via a synthetic <a> click rather than
+ * window.open(). Browsers are far less likely to treat a simulated anchor
+ * click as a pop-up than a script-initiated window.open() call, even when
+ * invoked after an `await` inside an event handler.
+ */
+export function openWhatsApp(url: string): void {
+  const link = document.createElement('a')
+  link.href = url
+  link.target = '_blank'
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}

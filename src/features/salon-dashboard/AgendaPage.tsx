@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ClockIcon, MessageSquareIcon, PlusIcon, TrashIcon, UserIcon } from '../../components/Icons'
-import { buildWhatsAppLink, renderMessageTemplate } from '../../lib/whatsapp'
+import { buildWhatsAppLink, openWhatsApp, renderMessageTemplate } from '../../lib/whatsapp'
 import { AgendaSelectMenu, DeleteAppointmentModal, RescheduleModal } from './AgendaControls'
 import {
   createManualAppointment,
@@ -80,7 +80,7 @@ export function AgendaPage() {
     membership: { salon_id: salonId, salon_name: salonName },
   } = useSalon()
 
-  const [view, setView] = useState<View>('day')
+  const [view, setView] = useState<View>('all')
   const [date, setDate] = useState(toIsoDate(new Date()))
   const [allFilterDate, setAllFilterDate] = useState<string | null>(null)
   const [staffList, setStaffList] = useState<Staff[]>([])
@@ -130,7 +130,7 @@ export function AgendaPage() {
     // Opened synchronously, before the await, so the browser still treats
     // it as a direct result of the user's click and doesn't block it as a pop-up.
     if (status === 'confirmed' && !wasConfirmed) {
-      window.open(confirmationUrl(appt), '_blank', 'noopener')
+      openWhatsApp(confirmationUrl(appt))
     }
     await setAppointmentStatus(appt.id, status)
     await reload()
@@ -154,7 +154,7 @@ export function AgendaPage() {
   async function handleRescheduleSubmit(appt: AgendaAppointment, newDate: string, newTime: string) {
     // Opened synchronously, before any await, so the browser still treats
     // it as a direct result of the user's click and doesn't block it.
-    window.open(rescheduledUrl(appt, newDate, newTime), '_blank', 'noopener')
+    openWhatsApp(rescheduledUrl(appt, newDate, newTime))
     await rescheduleAppointment(appt.id, `${newDate}T${newTime}:00`, appt.duration_minutes)
     await reload()
   }
