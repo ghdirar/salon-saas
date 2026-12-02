@@ -58,7 +58,7 @@ function startOfWeek(date: Date): Date {
 export function AgendaPage() {
   const { t } = useTranslation()
   const {
-    membership: { salon_id: salonId },
+    membership: { salon_id: salonId, salon_name: salonName },
   } = useSalon()
 
   const [view, setView] = useState<View>('day')
@@ -98,6 +98,12 @@ export function AgendaPage() {
   }, [salonId, date, view])
 
   async function handleStatusChange(appt: AgendaAppointment, status: AppointmentStatus) {
+    const wasConfirmed = appt.status === 'confirmed'
+    // Opened synchronously, before the await, so the browser still treats
+    // it as a direct result of the user's click and doesn't block it as a pop-up.
+    if (status === 'confirmed' && !wasConfirmed) {
+      window.open(confirmationUrl(appt), '_blank', 'noopener')
+    }
     await setAppointmentStatus(appt.id, status)
     await reload()
   }
@@ -124,16 +130,31 @@ export function AgendaPage() {
     }
   }
 
-  function remindUrl(appt: AgendaAppointment): string {
-    const message = renderMessageTemplate(defaultTemplateFor('reminder'), {
+  function appointmentPlaceholders(appt: AgendaAppointment) {
+    return {
       client_name: appt.client_name,
-      salon_name: '',
+      salon_name: salonName,
       date: new Date(appt.starts_at).toLocaleDateString('fr-FR'),
       time: new Date(appt.starts_at).toLocaleTimeString('fr-FR', {
         hour: '2-digit',
         minute: '2-digit',
       }),
-    })
+    }
+  }
+
+  function remindUrl(appt: AgendaAppointment): string {
+    const message = renderMessageTemplate(
+      defaultTemplateFor('reminder'),
+      appointmentPlaceholders(appt),
+    )
+    return buildWhatsAppLink(appt.client_phone, message)
+  }
+
+  function confirmationUrl(appt: AgendaAppointment): string {
+    const message = renderMessageTemplate(
+      defaultTemplateFor('confirmation'),
+      appointmentPlaceholders(appt),
+    )
     return buildWhatsAppLink(appt.client_phone, message)
   }
 
@@ -173,24 +194,24 @@ export function AgendaPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6 animate-fade-in-up">
       {/* Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
             {t('dashboard.agenda')}
           </h1>
-          <p className="text-xs text-slate-500">Planning et suivi des rendez-vous</p>
+          <p className="mt-0.5 text-xs text-slate-500">Planning et suivi des rendez-vous</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white/90 p-1 shadow-2xs">
             <button
               type="button"
               onClick={() => setView('day')}
-              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 view === 'day'
-                  ? 'bg-violet-600 text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -199,9 +220,9 @@ export function AgendaPage() {
             <button
               type="button"
               onClick={() => setView('week')}
-              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 view === 'week'
-                  ? 'bg-violet-600 text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -213,14 +234,14 @@ export function AgendaPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
+            className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-violet-500"
           />
 
           <button
             type="button"
             data-testid="new-appointment-toggle"
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-violet-500/20 hover:from-violet-700 hover:to-indigo-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20 hover:from-violet-700 hover:to-indigo-700 transition"
           >
             <PlusIcon className="h-4 w-4" />
             <span>Nouveau rendez-vous</span>
@@ -344,8 +365,12 @@ export function AgendaPage() {
           className="grid gap-4"
           style={{ gridTemplateColumns: `repeat(${Math.max(staffList.length, 1)}, minmax(0,1fr))` }}
         >
-          {staffList.map((staff) => (
-            <div key={staff.id} className="glass-card rounded-2xl p-4 shadow-xs">
+          {staffList.map((staff, idx) => (
+            <div
+              key={staff.id}
+              className="glass-card animate-card-in rounded-3xl p-4 shadow-lg shadow-slate-200/40"
+              style={{ animationDelay: `${Math.min(idx * 55, 300)}ms` }}
+            >
               <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
                 <div className="flex items-center gap-2">
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700 text-xs font-bold">
